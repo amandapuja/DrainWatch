@@ -1,4 +1,4 @@
-# DrainWatch 6.0 — Observatorium Drainase
+# DrainWatch 6.1 — Observatorium Drainase
 
 **Ruang kerja riset untuk pemantauan drainase Bojongsoang dan Bandung Raya.** Versi 6 menghadirkan landing page, profil lokal opsional, dashboard yang lebih lapang dengan ilustrasi drainase, pusat notifikasi, peta BIG, analisis foto, YOLO, IoT dan server. Situs tidak mengasumsikan ada sensor terpasang atau menampilkan angka keselamatan yang dibuat-buat.
 
@@ -88,3 +88,9 @@ DrainWatch Research Project · Telkom University
 - Status platform Vercel dan status sambungan perangkat dipantau secara terpisah. Tidak ada data pengukuran dari server yang belum terhubung.
 - **Sensor IoT → Rekaman pengukuran USGS** menyediakan 73 pengamatan *gage height* asli (Whiteoak Bayou, Texas, AS, 2–3 Mei 2024 UTC; datum dalam ft). Putar data arsip bertahap atau muat sekaligus tanpa alat. Sumber: [USGS station 08074500](https://waterdata.usgs.gov/monitoring-location/USGS-08074500/), [data dan metadata](assets/datasets/usgs-whiteoak-gage-20240502.json). Data ini bukan kondisi terkini Bandung dan tidak memicu peringatan lapangan.
 - Untuk jaringan, panel Sensor IoT mendukung pembacaan REST melalui HTTPS dengan token baca terpisah, serta MQTT WSS/USB. Server FastAPI privat harus berjalan dan dikonfigurasi dengan asal web yang diizinkan. Vercel bukan broker atau penyimpanan telemetri persisten.
+
+## V6.1 — koneksi siap diuji
+
+- **Server terhubung**: pilih server DrainWatch bawaan (alamat origin website, tanpa token) untuk menguji akses API publik. Sumber pengukurannya adalah stasiun USGS Whiteoak Bayou, Texas, AS, dengan gage height dalam ft terhadap datum stasiun; tampilkan waktu pengamatan dan status kesegaran. Tidak menganggap pengukuran ini sebagai data drainase Bandung. Data resmi setempat dapat diperiksa pada [BBWS Citarum FFWS](https://ffws-bbwscitarum.id/page/waterlevel/waterlevel).
+- **Sensor IoT → Uji koneksi MQTT**: protokol MQTT WSS diuji melalui broker publik yang memang disediakan untuk pengujian. Setiap klik memakai topik acak unik dan sebuah paket uji non-retained, lalu memeriksa balasan yang tepat dan memutus koneksi. Tidak ada data pengukuran, gambar, kredensial privat atau lokasi yang dikirim. Broker publik tidak digunakan untuk telemetri lapangan; gunakan broker privat untuk ESP32.
+- Keterangan cara membaca bounding box dipersingkat pada panel deteksi, dan detail metode berada di Panduan.

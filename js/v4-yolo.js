@@ -64,7 +64,7 @@ export function mountYolo(root) {
         <p class="yolo-caption" data-yolo="result-model">Belum ada inferensi. Confidence adalah skor model, bukan akurasi atau probabilitas banjir.</p>
         <div class="yolo-result-scroll"><table><thead><tr><th scope="col">Kelas</th><th scope="col">Jumlah kotak</th><th scope="col">Skor tertinggi</th></tr></thead><tbody data-yolo="results"><tr><td colspan="3">Belum dianalisis.</td></tr></tbody></table></div>
         <div class="yolo-inspection"><h4>Indikasi sumbatan visual</h4><div class="yolo-inspection-metric"><strong data-yolo="roi-coverage">—</strong><span>Cakupan kotak kandidat dalam area pilihan</span></div><p data-yolo="roi-result">Tandai area saluran dan jalankan deteksi untuk menilai cakupan kotak kandidat.</p></div>
-        <p class="yolo-disclaimer"><strong>Batasan:</strong> model sampah belum divalidasi khusus kondisi drainase Indonesia; ambang awal 35% adalah pengaturan eksplorasi, bukan hasil kalibrasi. Ambang lebih rendah meningkatkan kemungkinan salah deteksi, dan mode detail bisa menyisakan beberapa kotak untuk satu objek atau label bahan yang keliru. Kotak deteksi dan cakupan kotak pada foto bukan bukti sumbatan fisik, luas sampah sebenarnya, kedalaman air, maupun risiko banjir. Inspeksi lapangan tetap diperlukan.</p>
+        <p class="yolo-disclaimer"><strong>Interpretasi hasil:</strong> kotak menandai kandidat objek pada citra. Cakupan kotak merupakan indikator visual; konfirmasi kondisi saluran melalui inspeksi lapangan. <a href="#guide" data-view="guide">Panduan analisis ↗</a></p>
         <p class="yolo-caption" data-yolo="attribution"></p>
       </div>
     </div>`;

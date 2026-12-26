@@ -21,5 +21,5 @@ const digest='427cc366d34e27ff7a03e2899b5e3671425c262ea2291f88bb942bc1cc70b0f7',
 // publisher link because they carry separate AGPL terms; we do not redistribute them.
 let hosted=false;
 for(const url of urls){try{const resp=await fetch(url,{signal:AbortSignal.timeout(22000)});if(!resp.ok)throw Error('HTTP '+resp.status);const b=Buffer.from(await resp.arrayBuffer());if(b.length!==size||createHash('sha256').update(b).digest('hex')!==digest)throw Error('SHA256 or size mismatch');await cp(join(root,'licenses','YOLOX-APACHE-2.0.txt'),join(modelDir,'YOLOX-LICENSE.txt'));await writeFile(join(modelDir,'yolox_tiny.onnx'),b);await writeFile(join(modelDir,'YOLOX-SOURCE.txt'),`YOLOX-Tiny official release weights, Apache-2.0.\nSource: https://github.com/Megvii-BaseDetection/YOLOX\nSHA256: ${digest}\n`);hosted=true;break;}catch(e){console.warn('Public YOLOX model unavailable from build source:', e.message);}}
-await writeFile(join(out,'build-info.json'),JSON.stringify({version:'6.0.0',onnxruntime:'1.20.1',runtimeHosted:true,generalYoloxHosted:hosted}));
-console.log(`DrainWatch V6 static build ready; runtime hosted (${(await stat(join(ortDir,'ort-wasm-simd-threaded.wasm'))).size} bytes), optional general YOLOX hosted=${hosted}`);
+await writeFile(join(out,'build-info.json'),JSON.stringify({version:'6.1.0',onnxruntime:'1.20.1',runtimeHosted:true,generalYoloxHosted:hosted}));
+console.log(`DrainWatch V6.1 static build ready; runtime hosted (${(await stat(join(ortDir,'ort-wasm-simd-threaded.wasm'))).size} bytes), optional general YOLOX hosted=${hosted}`);

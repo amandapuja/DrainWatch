@@ -1,3 +1,4 @@
+import {PUBLIC_MQTT_TEST_BROKERS,DEFAULT_MQTT_TEST_BROKER,createMQTTTestSession,runMQTTTest,publicTestBrokerHostname} from './mqtt-public-test.js';
 import {TelemetryStore, LineFramer, MAX_LINE, validateMQTTConfig, validateBackendConfig, validateUSGSArchive, toCSV} from './iot-core.js';
 
 const SOURCE_LABEL = {live: 'Perangkat (deklarasi live)', simulated: 'Data latihan sintetis', dataset:'Dataset terukur · arsip USGS', test: 'Uji transport (bukan lapangan)', imported: 'Impor / arsip', unknown: 'Asal belum terverifikasi'};
@@ -25,7 +26,7 @@ function fmtTime(seconds) {
   return new Intl.DateTimeFormat('id-ID', {dateStyle: 'short', timeStyle: 'medium', timeZone: 'Asia/Jakarta'}).format(new Date(seconds * 1000)) + ' WIB';
 }
 
-export function mountIoT(root, {storage, mqttLoader = loadMQTT, serialAPI = globalThis.navigator?.serial, now = () => Date.now()/1000, fetchImpl = globalThis.fetch?.bind(globalThis), browserLocation = globalThis.location, backendPollMs = 5000, backendTimeoutMs = 8000, archiveLoader = null, replayIntervalMs=500} = {}) {
+export function mountIoT(root, {storage, mqttLoader = loadMQTT, serialAPI = globalThis.navigator?.serial, now = () => Date.now()/1000, fetchImpl = globalThis.fetch?.bind(globalThis), browserLocation = globalThis.location, backendPollMs = 5000, backendTimeoutMs = 8000, archiveLoader = null, replayIntervalMs=500, mqttTestCrypto=globalThis.crypto, mqttTestTimeoutMs=12000} = {}) {
   if (!root) return null;
   if (root.dataset.iotMounted === 'true') return null;
   root.dataset.iotMounted = 'true';
@@ -38,10 +39,15 @@ export function mountIoT(root, {storage, mqttLoader = loadMQTT, serialAPI = glob
     <div class="iot-topline"><div><span class="iot-kicker">AKUISISI DATA · WEB NATIVE</span><h3>IoT Observation Lab</h3><p>Hubungkan ESP32 via USB, broker MQTT WSS privat, atau backend FastAPI HTTPS yang Anda kelola. Tidak ada sensor tersambung otomatis.</p></div><span class="iot-tag">READ ONLY</span></div>
     <div class="iot-notice"><strong>Data tidak otomatis tersedia.</strong> Hanya koneksi aktif dengan data segar yang dihitung sebagai live. Label live adalah deklarasi perangkat, bukan verifikasi lapangan. Mode uji, latihan sintetis, dan arsip terukur dipisahkan; ambang 50/80 cm dan proyeksi tren hanya contoh penelitian.</div>
     <div class="iot-controls-grid">
-      <article class="iot-control-card"><h4>01 / Web Serial USB</h4><p>Chrome/Edge desktop dengan HTTPS dan kabel data USB. Firmware: 115200 baud, satu JSON per baris.</p><div class="iot-controls"><button type="button" data-iot="serial-connect" class="iot-primary">Hubungkan perangkat</button><button type="button" data-iot="serial-disconnect" disabled>Putuskan</button></div><div class="iot-state" data-iot="serial-status" role="status">Belum tersambung.</div></article>
-      <article class="iot-control-card"><h4>02 / MQTT over WSS</h4><p>Broker privat dengan TLS, WebSocket, autentikasi, dan ACL baca telemetri. Tidak ada broker publik bawaan.</p>
-        <form data-iot="mqtt-form" autocomplete="off"><label>URL WSS<input name="url" type="url" placeholder="wss://broker-anda:443/mqtt" required autocomplete="off" spellcheck="false"></label><label>Topik telemetri<input name="topic" type="text" value="drainwatch/sensor/+/telemetry" required autocomplete="off" spellcheck="false"></label><div class="iot-form-pair"><label>Username<input name="username" type="text" required autocomplete="off" spellcheck="false"></label><label>Password<input name="password" type="password" required autocomplete="new-password"></label></div><div class="iot-controls"><button class="iot-primary" type="submit" data-iot="mqtt-connect">Hubungkan MQTT</button><button type="button" data-iot="mqtt-disconnect" disabled>Putuskan</button></div></form><div class="iot-state" data-iot="mqtt-status" role="status">Belum tersambung. Kredensial tidak disimpan.</div></article>
-      <article class="iot-control-card"><h4>03 / Backend FastAPI HTTPS</h4><p>Opsional untuk penyimpanan historis di server milik Anda. Polling langsung setiap 5 detik ke endpoint baca /api/v1/sensors, bukan relay Vercel dan bukan broker bawaan.</p><form data-iot="backend-form" autocomplete="off"><label>Origin backend<input name="url" type="url" placeholder="https://backend-anda.example" required autocomplete="off" spellcheck="false"></label><label>Token baca (bukan token ingest)<input name="token" type="password" autocomplete="new-password" spellcheck="false"></label><div class="iot-controls"><button type="submit" data-iot="backend-connect" class="iot-primary">Hubungkan backend</button><button type="button" data-iot="backend-disconnect" disabled>Putuskan</button></div></form><div class="iot-state" data-iot="backend-status" role="status">Belum tersambung. Server privat belum dikonfigurasi.</div></article>
+      <article class="iot-control-card"><h4>01 / Web Serial USB</h4><p>Chrome/Edge desktop dengan HTTPS dan kabel data USB. Firmware: 115200 baud, satu JSON per baris.</p><div class="iot-controls"><button type="button" data-iot="serial-connect" class="iot-primary">Hubungkan perangkat</button><button type="button" data-iot="serial-disconnect" disabled>Putuskan</button></div><div class="iot-state" data-iot="serial-status" role="status">Belum tersambung.</div><details><summary>USB tidak muncul / gagal?</summary><p>Gunakan Chrome/Edge desktop, kabel USB data (bukan hanya pengisian), dan board ESP32 yang menyala; tutup Arduino Serial Monitor atau aplikasi lain yang memakai port. Di Windows cek Device Manager → Ports (COM &amp; LPT), pasang driver USB board dari produsennya bila perlu, lalu coba lagi. Port terbuka tanpa data berarti firmware 115200 baud belum mengirim JSON valid/kalibrasi belum dikonfirmasi. Jika tanpa board, gunakan uji MQTT di sebelah.</p></details></article>
+      <article class="iot-control-card"><h4>02 / MQTT over WSS</h4><p><strong>Uji transport langsung tanpa perangkat.</strong> Pilih broker publik uji; aplikasi mengirim tepat satu paket sintetis tanpa data sensor atau kredensial pribadi, menunggu paket itu kembali, lalu putus. Bukan live, bukan alert, bukan pengukuran lapangan.</p>
+       <div class="iot-notice"><strong>Uji publik saja.</strong> Broker berbagi akses; jangan kirim data sensitif. Hasil bergantung ketersediaan broker dan jaringan saat uji.</div>
+       <label>Broker uji <select data-iot="mqtt-test-broker"><option value="emqx">EMQX — WSS publik</option><option value="mosquitto">Eclipse Mosquitto — WSS publik (cadangan)</option></select></label>
+       <label>URL WSS uji<input data-iot="mqtt-test-url" type="text" readonly></label><label>Topik uji eksklusif (acak)<input data-iot="mqtt-test-topic" type="text" readonly placeholder="Dibuat saat uji"></label>
+       <div class="iot-form-pair"><label>Username publik<input data-iot="mqtt-test-user" type="text" readonly></label><label>Password publik<input data-iot="mqtt-test-password" type="text" readonly></label></div><div class="iot-controls"><button type="button" data-iot="mqtt-test-fill">Isi pengaturan uji</button><button type="button" data-iot="mqtt-test-run" class="iot-primary">Uji koneksi MQTT</button><button type="button" data-iot="mqtt-test-cancel" disabled>Batalkan uji</button></div><div class="iot-state" data-iot="mqtt-test-status" role="status">Belum diuji. Tekan Uji koneksi MQTT untuk menerima paket nyata dari broker.</div><p><a data-iot="mqtt-test-docs" href="https://www.emqx.com/en/mqtt/public-mqtt5-broker" target="_blank" rel="noopener noreferrer">Dokumentasi broker publik ↗</a></p>
+       <details><summary>Opsional: hubungkan broker privat milik Anda</summary><p>Untuk telemetri lapangan gunakan TLS, autentikasi dan ACL read-only broker milik Anda. Jangan masukkan kredensial pribadi ke broker uji.</p>
+        <form data-iot="mqtt-form" autocomplete="off"><label>URL WSS<input name="url" type="url" placeholder="wss://broker-anda:443/mqtt" required autocomplete="off" spellcheck="false"></label><label>Topik telemetri<input name="topic" type="text" value="drainwatch/sensor/+/telemetry" required autocomplete="off" spellcheck="false"></label><div class="iot-form-pair"><label>Username<input name="username" type="text" required autocomplete="off" spellcheck="false"></label><label>Password<input name="password" type="password" required autocomplete="new-password"></label></div><div class="iot-controls"><button class="iot-primary" type="submit" data-iot="mqtt-connect">Hubungkan MQTT</button><button type="button" data-iot="mqtt-disconnect" disabled>Putuskan</button></div></form><div class="iot-state" data-iot="mqtt-status" role="status">Belum tersambung. Kredensial tidak disimpan.</div></details></article>
+      <article class="iot-control-card"><h4>03 / Server terhubung</h4><p>Gunakan server bawaan untuk sumber data publik tanpa mengisi URL atau token pribadi.</p><div class="iot-controls"><button type="button" class="iot-primary" data-view="backend">Buka server bawaan</button></div><details><summary>Opsional: backend FastAPI HTTPS privat</summary><p>Untuk penyimpanan historis di server milik Anda. Polling langsung setiap 5 detik ke endpoint baca /api/v1/sensors, bukan relay Vercel dan bukan broker bawaan.</p><form data-iot="backend-form" autocomplete="off"><label>Origin backend<input name="url" type="url" placeholder="https://backend-anda.example" required autocomplete="off" spellcheck="false"></label><label>Token baca (bukan token ingest)<input name="token" type="password" autocomplete="new-password" spellcheck="false"></label><div class="iot-controls"><button type="submit" data-iot="backend-connect" class="iot-primary">Hubungkan backend</button><button type="button" data-iot="backend-disconnect" disabled>Putuskan</button></div></form><div class="iot-state" data-iot="backend-status" role="status">Belum tersambung. Server privat belum dikonfigurasi.</div></details></article>
       <article class="iot-control-card"><h4>04 / Rekaman pengukuran USGS</h4><p>73 sampel terukur dan Approved pada stasiun USGS-08074500 · Whiteoak Bayou, Houston, Texas, AS · 02 Mei 12:00 sampai 03 Mei 06:00 UTC 2024, interval 15 menit. Gage height (ft terhadap datum stasiun), bukan kedalaman drainase Bandung.</p><div class="iot-controls"><button type="button" class="iot-primary" data-iot="replay">Putar arsip 73 sampel</button><button type="button" data-iot="archive-load">Muat seluruh arsip</button></div><p><a href="https://waterdata.usgs.gov/monitoring-location/USGS-08074500/" target="_blank" rel="noopener noreferrer">Sumber stasiun USGS ↗</a> · <a href="${ARCHIVE_URL}" download>Unduh dataset JSON</a></p><div class="iot-state" data-iot="archive-status" role="status">Arsip asli. Belum diputar; 1 sampel/0,5 detik saat replay dipercepat. Tidak dianggap live.</div></article>
     </div>
     <div class="iot-toolbar"><button type="button" data-iot="demo">Mulai latihan (data sintetis)</button><label class="iot-file-button">Impor NDJSON <input data-iot="import" type="file" accept=".ndjson,.jsonl,text/plain,application/x-ndjson"></label><button type="button" data-iot="csv" disabled>Ekspor CSV</button><button type="button" data-iot="clear" disabled>Hapus riwayat lokal</button><span data-iot="feedback" role="status"></span></div>
@@ -53,6 +59,7 @@ export function mountIoT(root, {storage, mqttLoader = loadMQTT, serialAPI = glob
   const el = name => root.querySelector(`[data-iot="${name}"]`);
   let port = null, reader = null, readerDone = null, serialGeneration = 0, serialActive = false;
   let mqttClient = null, mqttGeneration = 0, mqttActive = false;
+  let mqttTestSession=null,mqttTestPrepared=false,mqttTestAbort=null,mqttTestGeneration=0;
   let backendGeneration=0, backendSession=null, backendTimer=null, backendPolling=false;
   const connectedTransports=new Set();
   for(const transport of ['serial','mqtt','backend','demo'])store.setTransportOnline(transport,false);
@@ -61,6 +68,7 @@ export function mountIoT(root, {storage, mqttLoader = loadMQTT, serialAPI = glob
   const feedback = msg => text(el('feedback'), msg);
   function serialStatus(value, color = '') { text(el('serial-status'), value); el('serial-status').dataset.state = color; }
   function mqttStatus(value, color = '') { text(el('mqtt-status'), value); el('mqtt-status').dataset.state = color; }
+  function mqttTestStatus(value,color=''){text(el('mqtt-test-status'),value);el('mqtt-test-status').dataset.state=color;}
   function backendStatus(value,color=''){text(el('backend-status'),value);el('backend-status').dataset.state=color;}
   function connection(transport,online,{quiet=false}={}){
     store.setTransportOnline(transport,online);
@@ -73,6 +81,8 @@ export function mountIoT(root, {storage, mqttLoader = loadMQTT, serialAPI = glob
     el('serial-disconnect').disabled = !serialActive;
     el('mqtt-connect').disabled = mqttActive;
     el('mqtt-disconnect').disabled = !mqttActive;
+    for(const name of ['mqtt-test-broker','mqtt-test-fill','mqtt-test-run'])el(name).disabled=Boolean(mqttTestAbort);
+    el('mqtt-test-cancel').disabled=!mqttTestAbort;
     el('backend-connect').disabled = Boolean(backendSession) || !fetchImpl;
     el('backend-disconnect').disabled = !backendSession;
   }
@@ -191,8 +201,9 @@ export function mountIoT(root, {storage, mqttLoader = loadMQTT, serialAPI = glob
         }
       } finally { try{localReader.releaseLock();}finally{releaseReading();if(reader===localReader){reader=null;readerDone=null;}} }
       if(generation===serialGeneration)await stopSerial('Serial ditutup / perangkat terlepas.');
-    } catch {
-      if(generation===serialGeneration){await stopSerial('Serial tidak tersambung. Izin ditolak, port sibuk, atau perangkat terlepas.');serialStatus('Serial gagal / tidak aktif.','error');}
+    } catch(error) {
+      if(generation===serialGeneration){const message=error?.name==='NotFoundError'?'Tidak ada port dipilih/terdeteksi. Pastikan board ESP32 menyala, kabel USB data, dan COM port muncul di Device Manager (Windows).':error?.name==='SecurityError'||error?.name==='NotAllowedError'?'Akses serial ditolak. Buka Chrome/Edge desktop melalui HTTPS lalu izinkan pemilihan port.':error?.name==='NetworkError'||error?.name==='InvalidStateError'?'Port tidak dapat dibuka (mungkin sedang dipakai). Tutup Serial Monitor/IDE, periksa driver USB, cabut-pasang board lalu coba lagi.':'Serial gagal / perangkat terputus. Periksa kabel data, driver board dan firmware.';await stopSerial(message);serialStatus(message,'error');}
+
       else {try{await selected?.close();}catch{}}
     }
   }
@@ -205,7 +216,7 @@ export function mountIoT(root, {storage, mqttLoader = loadMQTT, serialAPI = glob
   async function startMQTT(event) {
     event.preventDefault();if(mqttActive)return;
     const form=el('mqtt-form');let config;
-    try{config=validateMQTTConfig({url:form.elements.url.value.trim(),topic:form.elements.topic.value.trim(),username:form.elements.username.value,password:form.elements.password.value});}
+    try{config=validateMQTTConfig({url:form.elements.url.value.trim(),topic:form.elements.topic.value.trim(),username:form.elements.username.value,password:form.elements.password.value});if(publicTestBrokerHostname(config.url))throw new Error('Broker publik ini hanya untuk Uji koneksi MQTT di atas; jangan gunakan topik atau kredensial privat.');}
     catch(error){mqttStatus(error.message,'error');return;}
     mqttActive=true;updateButtons();mqttStatus('Memulai koneksi broker WSS…','pending');
     const generation=++mqttGeneration;
@@ -233,6 +244,31 @@ export function mountIoT(root, {storage, mqttLoader = loadMQTT, serialAPI = glob
       client.on('close',()=>{if(generation===mqttGeneration){hadSubscription=false;connection('mqtt',false);mqttStatus('Koneksi broker terputus; rekaman terakhir offline.','error');}});
       client.on('error',error=>{if(generation!==mqttGeneration)return;hadSubscription=false;connection('mqtt',false);if([4,5,134,135].includes(error?.code)){stopMQTT('Broker menolak autentikasi. Periksa kredensial.');mqttStatus('Autentikasi broker gagal.','error');return;}mqttStatus('Koneksi WSS gagal (broker/TLS/autentikasi/topik). Cek konfigurasi atau putuskan.','error');});
     }catch{if(config){config.password='';config.username='';}if(generation===mqttGeneration){stopMQTT('MQTT tidak tersambung. Pustaka atau jaringan tidak tersedia.');mqttStatus('MQTT tidak tersambung. Pustaka atau jaringan tidak tersedia.','error');}}
+  }
+  function fillMQTTTestSettings(makeTopic=false){
+    const brokerId=el('mqtt-test-broker').value||DEFAULT_MQTT_TEST_BROKER;const broker=PUBLIC_MQTT_TEST_BROKERS[brokerId];
+    if(!broker)return false;
+    el('mqtt-test-url').value=broker.url;el('mqtt-test-user').value=broker.username||'Tidak diperlukan';el('mqtt-test-password').value=broker.password||'Tidak diperlukan';el('mqtt-test-docs').href=broker.docs;
+    if(makeTopic){
+      try{mqttTestSession=createMQTTTestSession(brokerId,mqttTestCrypto);mqttTestPrepared=true;el('mqtt-test-topic').value=mqttTestSession.topic;mqttTestStatus('Setelan uji terisi. Tekan Uji koneksi MQTT; belum ada koneksi atau pengiriman paket.');return true;}
+      catch{mqttTestSession=null;mqttTestPrepared=false;el('mqtt-test-topic').value='';mqttTestStatus('Generator acak aman tidak tersedia. Gunakan browser modern melalui HTTPS.','error');return false;}
+    }
+    mqttTestSession=null;mqttTestPrepared=false;el('mqtt-test-topic').value='';mqttTestStatus('Belum diuji. Tekan Uji koneksi MQTT untuk menerima paket nyata dari broker.');return true;
+  }
+  function cancelMQTTTest(report=true){mqttTestGeneration++;const old=mqttTestAbort;mqttTestAbort=null;if(old)old.abort();updateButtons();if(old&&report)mqttTestStatus('Uji dibatalkan; koneksi ditutup. Tidak ada hasil uji sukses.','error');}
+  async function startMQTTTest(){
+    if(mqttTestAbort)return;
+    if(!mqttTestPrepared&&!fillMQTTTestSettings(true))return;
+    const session=mqttTestSession;mqttTestPrepared=false;const generation=++mqttTestGeneration;const runAbort=new AbortController();mqttTestAbort=runAbort;updateButtons();mqttTestStatus('Menyiapkan uji MQTT…','pending');
+    const phases={connecting:'Menghubungkan WSS ke broker uji…',subscribing:'WSS/MQTT tersambung · meminta satu topik acak…',awaiting_echo:'Topik diakui broker · mengirim 1 paket uji sintetis dan menunggu kembali…'};
+    try{
+      const mqtt=await mqttLoader();if(generation!==mqttTestGeneration)return;
+      const result=await runMQTTTest(mqtt,session,{timeoutMs:mqttTestTimeoutMs,signal:runAbort.signal,onProgress:phase=>{if(generation===mqttTestGeneration)mqttTestStatus(phases[phase]||phase,'pending');}});
+      if(generation!==mqttTestGeneration)return;
+      mqttTestAbort=null;updateButtons();
+      if(result.ok){mqttTestStatus(`BERHASIL · 1/1 paket uji diterima kembali dari broker (${result.elapsedMs} ms total). Koneksi ditutup. Ini bukti transport MQTT bekerja saat uji, bukan sensor lapangan.`,'ready');}
+      else{const reason={timeout:'waktu koneksi/paket habis',subscription_denied:'topik tidak disetujui broker',publish_failed:'paket gagal dikirim',connection_error:'koneksi WSS/TLS/broker gagal',connection_closed:'koneksi broker ditutup sebelum paket kembali',cancelled:'uji dibatalkan',invalid_session:'setelan uji tidak valid'}[result.reason]||'hasil belum diterima';mqttTestStatus(`BELUM BERHASIL · ${reason}. Tidak ada hasil palsu. Coba kembali atau pilih broker uji cadangan; jaringan/broker publik dapat tidak tersedia.`,'error');}
+    }catch{if(generation===mqttTestGeneration){mqttTestAbort=null;updateButtons();mqttTestStatus('Pustaka MQTT atau koneksi uji tidak tersedia. Tidak ada paket yang diklaim sukses.','error');}}
   }
   async function readBoundedJSON(response){
     const type=(response.headers?.get('content-type')||'').toLowerCase();if(!type.includes('application/json'))throw new Error('Endpoint tidak mengembalikan JSON');
@@ -300,11 +336,11 @@ export function mountIoT(root, {storage, mqttLoader = loadMQTT, serialAPI = glob
     }catch{feedback('Arsip tidak dapat dibaca.');}}
   function downloadCSV(){const file=new Blob([toCSV(store.rows())],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(file);const a=document.createElement('a');a.href=url;a.download='drainwatch-iot-history.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
   const clearHistory=()=>{if(globalThis.confirm?.('Hapus seluruh riwayat IoT yang tersimpan di browser ini?')){store.clear();feedback('Riwayat lokal dihapus.');render();}};
-  el('serial-connect').addEventListener('click',startSerial);el('serial-disconnect').addEventListener('click',()=>stopSerial());el('mqtt-form').addEventListener('submit',startMQTT);el('mqtt-disconnect').addEventListener('click',()=>stopMQTT());el('backend-form').addEventListener('submit',startBackend);el('backend-disconnect').addEventListener('click',()=>stopBackend());el('demo').addEventListener('click',toggleDemo);el('replay').addEventListener('click',()=>beginArchive(true));el('archive-load').addEventListener('click',()=>beginArchive(false));el('import').addEventListener('change',importFile);el('csv').addEventListener('click',downloadCSV);el('clear').addEventListener('click',clearHistory);el('history-select').addEventListener('change',event=>{selectedKey=event.target.value;render();});
+  el('serial-connect').addEventListener('click',startSerial);el('serial-disconnect').addEventListener('click',()=>stopSerial());el('mqtt-form').addEventListener('submit',startMQTT);el('mqtt-disconnect').addEventListener('click',()=>stopMQTT());el('mqtt-test-broker').addEventListener('change',()=>fillMQTTTestSettings(false));el('mqtt-test-fill').addEventListener('click',()=>fillMQTTTestSettings(true));el('mqtt-test-run').addEventListener('click',startMQTTTest);el('mqtt-test-cancel').addEventListener('click',()=>cancelMQTTTest());el('backend-form').addEventListener('submit',startBackend);el('backend-disconnect').addEventListener('click',()=>stopBackend());el('demo').addEventListener('click',toggleDemo);el('replay').addEventListener('click',()=>beginArchive(true));el('archive-load').addEventListener('click',()=>beginArchive(false));el('import').addEventListener('change',importFile);el('csv').addEventListener('click',downloadCSV);el('clear').addEventListener('click',clearHistory);el('history-select').addEventListener('change',event=>{selectedKey=event.target.value;render();});
   if(!serialAPI?.requestPort || globalThis.isSecureContext===false)serialStatus('Web Serial tidak tersedia pada browser/perangkat ini. Gunakan Chrome/Edge desktop dengan HTTPS atau MQTT WSS.','error');
-  const pageHide=()=>{stopSerial();stopMQTT();stopBackend();if(replayTimer||archiveBusy)stopReplay();if(demoTimer){clearInterval(demoTimer);demoTimer=null;connection('demo',false);}};
+  const pageHide=()=>{cancelMQTTTest(false);stopSerial();stopMQTT();stopBackend();if(replayTimer||archiveBusy)stopReplay();if(demoTimer){clearInterval(demoTimer);demoTimer=null;connection('demo',false);}};
   globalThis.addEventListener?.('pagehide',pageHide);
-  updateButtons();render();renderTimer=setInterval(render,5000);
+  fillMQTTTestSettings(false);updateButtons();render();renderTimer=setInterval(render,5000);
   return {store, render, destroy(){clearInterval(renderTimer);globalThis.removeEventListener?.('pagehide',pageHide);pageHide();delete root.dataset.iotMounted;}};
 }
 
