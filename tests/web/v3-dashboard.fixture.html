@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DrainWatch — Sistem Pemantauan Drainase Cerdas Bojongsoang & Bandung Raya</title>
+  <meta name="description" content="DrainWatch: Prototipe pemantauan drainase berbasis Computer Vision, IoT telemetri dan analisis tren untuk wilayah Bojongsoang, Dayeuhkolot, Baleendah, dan Bandung sekitarnya." />
+  <meta name="keywords" content="DrainWatch, Bojongsoang, Dayeuhkolot, Baleendah, Citarum, Bandung, drainase cerdas, computer vision, YOLOv8, webcam, IoT, smart city, flood detection, genangan, real-time" />
+  <meta property="og:title" content="DrainWatch — Pemantauan Drainase Real-Time Bojongsoang & Bandung" />
+  <meta property="og:description" content="Prototipe YOLOv8, telemetri IoT dan simulasi untuk riset mitigasi banjir di area Bojongsoang dan Bandung sekitarnya" />
+  <meta property="og:image" content="assets/drainwatch-logo-full.jpg" />
+  <link rel="icon" type="image/png" href="assets/drainwatch-logo.png" />
+  <link rel="apple-touch-icon" href="assets/drainwatch-logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- ── LOADING SCREEN ── -->
+  <div id="loading-screen">
+    <div class="loader-content">
+      <div class="loader-logo">
+        <img src="assets/drainwatch-logo.png" alt="DrainWatch Logo" width="72" height="72" class="loader-logo-img" />
+      </div>
+      <div class="loader-text">DRAINWATCH</div>
+      <div class="loader-bar"><div class="loader-fill"></div></div>
+      <div class="loader-status">Inisialisasi AI & Sinkronisasi Telemetri Bojongsoang...</div>
+    </div>
+  </div>
+
+  <!-- ── PARTICLES BACKGROUND ── -->
+  <canvas id="particles-canvas"></canvas>
+
+  <!-- ── NAVBAR ── -->
+  <nav id="navbar">
+    <div class="nav-container">
+      <a href="#home" class="nav-logo">
+        <img src="assets/drainwatch-logo.png" alt="DrainWatch Logo" width="36" height="36" class="nav-logo-img" />
+        <span>DRAIN<span class="accent">WATCH</span></span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="#home" class="nav-link active">Beranda</a></li>
+        <li><a href="#live-monitor" class="nav-link">Data Lapangan</a></li>
+        <li><a href="#dashboard" class="nav-link">Demo</a></li>
+        <li><a href="#detection" class="nav-link">Deteksi YOLO</a></li>
+        <li><a href="#iot" class="nav-link">IoT Sensor</a></li>
+        <li><a href="#prediction" class="nav-link">Prediksi</a></li>
+        <li><a href="#map" class="nav-link">Peta Risiko</a></li>
+        <li><a href="#about" class="nav-link">Tentang</a></li>
+      </ul>
+      <button class="nav-alert-btn" id="alert-toggle">
+        <span class="alert-dot"></span>
+        <svg width="20" height="20" fill="none" viewBox="0 0 24 24"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span class="alert-count">3</span>
+      </button>
+      <button class="hamburger" id="hamburger">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+    <!-- Alert Panel -->
+    <div class="alert-panel" id="alert-panel">
+      <div class="alert-panel-header">
+        <h3>Contoh Notifikasi · Simulasi</h3>
+        <button onclick="document.getElementById('alert-panel').classList.remove('open')">X</button>
+      </div>
+      <div class="alert-item critical">
+        <span class="alert-badge">KRITIS</span>
+        <p>Titik D-01: Penyumbatan 89% terdeteksi — Jembatan Citarum Bojongsoang KM 2.5</p>
+        <small>2 menit lalu</small>
+      </div>
+      <div class="alert-item warning">
+        <span class="alert-badge">PERINGATAN</span>
+        <p>Sensor S-02 (Sukabirus Telkom Univ): Level air meningkat 15 cm/jam</p>
+        <small>7 menit lalu</small>
+      </div>
+      <div class="alert-item info">
+        <span class="alert-badge">INFO</span>
+        <p>Contoh skenario genangan di Polder Cieunteung Baleendah (bukan peringatan resmi)</p>
+        <small>11 menit lalu</small>
+      </div>
+    </div>
+  </nav>
+
+  <!-- SECTION 1 — HERO -->
+  <section id="home" class="section hero-section">
+    <div class="hero-bg">
+      <div class="grid-overlay"></div>
+      <div class="rain-container" id="rain-container"></div>
+    </div>
+    <div class="hero-content">
+      <div class="hero-badge">
+        <span class="pulse-dot"></span>
+        PROTOTIPE RISET · BOJONGSOANG &amp; BANDUNG RAYA
+      </div>
+      <h1 class="hero-title">
+        <span class="title-drain">DRAIN</span><span class="title-watch">WATCH</span>
+      </h1>
+      <p class="hero-subtitle">Pemantauan Drainase Cerdas Bojongsoang &amp; DAS Citarum</p>
+      <p class="hero-desc">
+        Pemantauan drainase berbasis <strong>Computer Vision, dengan worker YOLOv8 opsional</strong>,
+        jaringan telemetri <strong>IoT Sensor</strong>, integrasi <strong>Data Cuaca &amp; Curah Hujan Real-Time</strong>,
+        serta <strong>Pemodelan Prediktif Genangan</strong> untuk ketahanan infrastruktur kawasan Bojongsoang, Dayeuhkolot, Baleendah, dan Bandung sekitarnya.
+      </p>
+      <div class="hero-stats">
+        <div class="stat-chip">
+          <span class="stat-num" >—</span>
+          <small>Akurasi (belum diuji)</small>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-num" data-target="15">0</span>
+          <small>Node Simulasi</small>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-num" >—</span>
+          <small>Latensi (ukur saat koneksi)</small>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-num" >—</span>
+          <small>Alert Lapangan</small>
+        </div>
+      </div>
+      <div class="hero-cta">
+        <a href="#live-monitor" class="btn-primary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" fill="currentColor"/></svg>
+          Hubungkan Data Lapangan
+        </a>
+        <a href="#detection" class="btn-secondary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          Lihat Deteksi YOLO
+        </a>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="drain-monitor-card">
+        <div class="monitor-header">
+          <span class="monitor-title">Contoh CCTV — CAM-01 · Jembatan Citarum Bojongsoang</span>
+          <span class="live-badge">DEMO</span>
+        </div>
+        <div class="monitor-screen" id="monitor-screen">
+          <div class="yolo-frame">
+            <svg width="100%" height="100%" viewBox="0 0 400 280" class="yolo-svg">
+              <rect width="400" height="280" fill="#0a0f1a"/>
+              <rect x="80" y="40" width="240" height="200" rx="8" fill="#111827"/>
+              <g stroke="#1e3a5f" stroke-width="1.5">
+                <line x1="100" y1="60" x2="100" y2="220"/>
+                <line x1="130" y1="60" x2="130" y2="220"/>
+                <line x1="160" y1="60" x2="160" y2="220"/>
+                <line x1="190" y1="60" x2="190" y2="220"/>
+                <line x1="220" y1="60" x2="220" y2="220"/>
+                <line x1="250" y1="60" x2="250" y2="220"/>
+                <line x1="280" y1="60" x2="280" y2="220"/>
+                <line x1="310" y1="60" x2="310" y2="220"/>
+                <line x1="85" y1="80" x2="315" y2="80"/>
+                <line x1="85" y1="110" x2="315" y2="110"/>
+                <line x1="85" y1="140" x2="315" y2="140"/>
+                <line x1="85" y1="170" x2="315" y2="170"/>
+                <line x1="85" y1="200" x2="315" y2="200"/>
+              </g>
+              <ellipse cx="180" cy="150" rx="35" ry="20" fill="#4a3728" opacity="0.9"/>
+              <ellipse cx="220" cy="130" rx="22" ry="14" fill="#3d4a28" opacity="0.85"/>
+              <rect x="140" y="160" width="30" height="8" rx="4" fill="#5a6a3d" opacity="0.8"/>
+              <rect x="145" y="130" width="90" height="50" rx="3" fill="none" stroke="#00e5ff" stroke-width="2">
+                <animate attributeName="stroke-opacity" values="1;0.4;1" dur="2s" repeatCount="indefinite"/>
+              </rect>
+              <rect x="195" y="115" width="52" height="35" rx="3" fill="none" stroke="#22c55e" stroke-width="2">
+                <animate attributeName="stroke-opacity" values="1;0.4;1" dur="2.5s" repeatCount="indefinite"/>
+              </rect>
+              <rect x="133" y="153" width="42" height="20" rx="3" fill="none" stroke="#f59e0b" stroke-width="2">
+                <animate attributeName="stroke-opacity" values="1;0.4;1" dur="1.8s" repeatCount="indefinite"/>
+              </rect>
+              <rect x="145" y="119" width="88" height="13" rx="2" fill="#00e5ff"/>
+              <text x="149" y="129" font-size="8" fill="#000" font-family="monospace" font-weight="bold">Blockage 94.2%</text>
+              <rect x="195" y="104" width="62" height="13" rx="2" fill="#22c55e"/>
+              <text x="199" y="114" font-size="8" fill="#000" font-family="monospace" font-weight="bold">Debris 87.5%</text>
+              <rect x="133" y="142" width="55" height="13" rx="2" fill="#f59e0b"/>
+              <text x="137" y="152" font-size="8" fill="#000" font-family="monospace" font-weight="bold">Sediment 73%</text>
+              <g stroke="#00e5ff" stroke-width="2" opacity="0.6">
+                <line x1="80" y1="40" x2="100" y2="40"/><line x1="80" y1="40" x2="80" y2="60"/>
+                <line x1="320" y1="40" x2="300" y2="40"/><line x1="320" y1="40" x2="320" y2="60"/>
+                <line x1="80" y1="240" x2="100" y2="240"/><line x1="80" y1="240" x2="80" y2="220"/>
+                <line x1="320" y1="240" x2="300" y2="240"/><line x1="320" y1="240" x2="320" y2="220"/>
+              </g>
+              <line x1="80" y1="40" x2="320" y2="40" stroke="#00e5ff" stroke-width="1.5" opacity="0.5">
+                <animate attributeName="y1" values="40;240;40" dur="3s" repeatCount="indefinite"/>
+                <animate attributeName="y2" values="40;240;40" dur="3s" repeatCount="indefinite"/>
+              </line>
+              <text x="90" y="56" font-size="7" fill="#00e5ff" font-family="monospace">YOLOv8n x 30fps x 640x480</text>
+              <text x="200" y="56" font-size="7" fill="#f59e0b" font-family="monospace">BLOCKAGE DETECTED</text>
+              <text x="90" y="232" font-size="7" fill="#64748b" font-family="monospace">CAM-01 x Jembatan Citarum Bojongsoang KM 2.5</text>
+              <text x="270" y="232" font-size="7" fill="#64748b" font-family="monospace">DEMO</text>
+            </svg>
+          </div>
+        </div>
+        <div class="monitor-footer">
+          <div class="mf-stat danger" id="hero-mf-stat"><span>&#9679;</span> <span id="hero-blockage-txt">Penyumbatan: 89%</span></div>
+          <div class="mf-stat ok"><span>&#9679;</span> Ilustrasi CCTV · SIMULASI</div>
+          <div class="mf-stat warning"><span>&#9679;</span> Risiko: Kritis (Citarum)</div>
+        </div>
+      </div>
+    </div>
+    <a href="#dashboard" class="scroll-indicator">
+      <span>Scroll Down</span>
+      <div class="scroll-arrow">&#8595;</div>
+    </a>
+  </section>
+
+  <!-- Data lapangan dipisahkan dari simulator, tidak pernah diisi angka dummy. -->
+  <section id="live-monitor" class="section dw-live-section">
+    <div class="section-header"><div class="section-tag">DRAINWATCH V3 · DATA LAPANGAN</div><h2>Pusat <span class="gradient-text">Monitoring</span></h2><p>Hubungkan backend DrainWatch untuk membaca sampel MQTT/HTTP yang diterima dan hasil worker CV. Data simulasi di dasbor lama tidak digunakan sebagai data lapangan.</p></div>
+    <div class="dw-notice" role="note"><strong>Prototipe riset, bukan sistem peringatan resmi.</strong> Ambang dan proyeksi belum divalidasi di lapangan. Selalu ikuti informasi BPBD/BMKG setempat; jangan menggunakan layar ini sebagai dasar tunggal keputusan keselamatan.</div>
+    <div class="dw-panel dw-connect"><div><label for="dw-backend-url">Alamat backend (opsional jika server yang sama)</label><input id="dw-backend-url" type="url" placeholder="https://backend.example.org" autocomplete="url" spellcheck="false"><small>HTTPS diperlukan saat dasbor dibuka melalui HTTPS. Gunakan endpoint milik tim yang telah Anda verifikasi.</small></div><div class="dw-connect-actions"><button type="button" id="dw-connect" class="btn-primary">Hubungkan</button><button type="button" id="dw-disconnect" class="btn-secondary" disabled>Putuskan</button></div><p id="dw-connection" role="status" aria-live="polite">Belum terhubung. Tidak ada data lapangan.</p></div>
+    <div class="dw-metrics"><div class="dw-panel"><small>Node terukur (terkini)</small><strong id="dw-live-count">—</strong></div><div class="dw-panel"><small>Node simulasi / sumber tak diketahui</small><strong id="dw-other-count">—</strong></div><div class="dw-panel"><small>Ambang kritis (terukur, terkini)</small><strong id="dw-critical-count">—</strong></div><div class="dw-panel"><small>Koneksi MQTT</small><strong id="dw-mqtt-state">—</strong></div></div>
+    <div class="dw-panel"><div class="dw-panel-heading"><h3>Telemetri yang diterima</h3><div class="dw-controls"><label for="dw-source-filter">Sumber</label><select id="dw-source-filter"><option value="all">Semua</option><option value="live">Terukur</option><option value="simulated">Simulasi</option><option value="unknown">Tidak diketahui</option></select><label for="dw-search">Cari</label><input id="dw-search" type="search" placeholder="ID / lokasi"></div></div><div class="dw-table-wrap"><table class="sensor-table"><thead><tr><th>Node</th><th>Sumber</th><th>Level</th><th>Debit</th><th>Status ambang</th><th>Waktu sampel (WIB)</th><th>Aksi</th></tr></thead><tbody id="dw-live-sensors"><tr><td colspan="7">Belum ada sampel. Hubungkan backend.</td></tr></tbody></table></div></div>
+    <div class="dw-live-grid"><div class="dw-panel"><div class="dw-panel-heading"><h3>Riwayat &amp; tren level air</h3><div class="dw-controls"><label for="dw-horizon">Horizon</label><select id="dw-horizon"><option value="15">15 menit</option><option value="30" selected>30 menit</option><option value="60">60 menit</option></select></div></div><p id="dw-history-label">Pilih satu sensor untuk melihat riwayat.</p><canvas id="dw-history-canvas" width="640" height="250" aria-label="Grafik riwayat dan proyeksi level air" role="img"></canvas><p id="dw-risk-label">Proyeksi belum tersedia.</p><div id="dw-sensor-details" class="dw-sensor-details"></div><button id="dw-csv" class="btn-secondary" disabled>Unduh CSV sampel</button><small class="dw-help">Tren linear transparan dari sampel sebelumnya; bukan model banjir terkalibrasi. Jika sampel kurang atau usang, tidak ada prediksi.</small></div>
+    <div class="dw-panel"><div class="dw-panel-heading"><h3>Worker CV / YOLO</h3><span id="dw-cv-status" class="dw-chip">Belum ada frame</span></div><div class="dw-frame"><img id="dw-cv-frame" hidden alt="Frame terbaru dari worker yang dihubungkan"><span id="dw-cv-empty">Jalankan worker CV dan sambungkan ke backend.</span></div><dl class="dw-sensor-details" id="dw-cv-meta"></dl><small class="dw-help">Model umum mengidentifikasi kandidat objek, bukan kelas drainase terlatih. Cakupan bounding box hanya pendekatan visual, bukan ukuran sumbatan fisik.</small></div></div>
+    <div class="dw-panel"><h3>Informasi cuaca model Open-Meteo</h3><p id="dw-live-weather">Cuaca belum dimuat. Sumber terpisah dari sensor.</p><a class="btn-secondary" href="#weather-hud">Lihat rincian cuaca</a></div>
+  </section>
+
+  <!-- SECTION 2 — DASHBOARD -->
+  <section id="dashboard" class="section dashboard-section">
+    <div class="section-header">
+      <div class="section-tag">MONITORING CENTER</div>
+      <h2>Dashboard <span class="gradient-text">Simulasi</span> Bojongsoang &amp; Bandung Raya</h2>
+      <p>Eksplorasi skenario hujan, pembersihan dan pompa dengan 15 node contoh. Angka sintetis di bagian demo bukan pengukuran atau kondisi lokasi aktual. Cuaca Open-Meteo diberi label tersendiri.</p>
+    </div>
+
+    <!-- ── REALTIME BOJONGSOANG WEATHER HUD (OPEN-METEO) ── -->
+    <div class="weather-hud-card" id="weather-hud">
+      <div class="weather-hud-left">
+        <div class="weather-badge-live">
+          <span class="pulse-green"></span>
+          <span id="weather-status-label">OPEN-METEO · MENUNGGU DATA</span>
+        </div>
+        <div class="weather-location-tag">
+          <span>📍</span>
+          <span>Bojongsoang &amp; DAS Citarum, Kab. Bandung <small style="color:var(--text-muted);font-family:var(--font-mono)">[-6.9745, 107.6303]</small></span>
+        </div>
+      </div>
+      <div class="weather-hud-stats">
+        <div class="wh-stat">
+          <span class="wh-label">Laju Hujan Model</span>
+          <span class="wh-val" id="wh-rain">Memuat...</span>
+        </div>
+        <div class="wh-stat">
+          <span class="wh-label">Suhu Udara</span>
+          <span class="wh-val" id="wh-temp">Memuat...</span>
+        </div>
+        <div class="wh-stat">
+          <span class="wh-label">Kelembapan</span>
+          <span class="wh-val" id="wh-humid">Memuat...</span>
+        </div>
+        <div class="wh-stat">
+          <span class="wh-label">Update Terakhir</span>
+          <span class="wh-val" id="wh-time" style="color:var(--text-secondary);font-size:12px">Sedang Sinkronisasi...</span>
+        </div>
+        <button class="weather-refresh-btn" onclick="fetchRealtimeWeatherData(true)" title="Ambil data model cuaca Open-Meteo">
+          <span>🔄</span> Sinkronkan
+        </button>
+      </div>
+    </div>
+
+    <!-- ── REAL-TIME SIMULATION CONTROL BAR ── -->
+    <div class="sim-control-bar">
+      <div class="sim-status-group">
+        <div class="sim-live-indicator">
+          <span class="radar-ping"></span>
+          <span>STREAM SIMULASI · BUKAN DATA LAPANGAN</span>
+        </div>
+        <div class="sim-clock-display" id="realtime-clock">--:--:-- WIB</div>
+      </div>
+
+      <div class="sim-actions-group">
+        <div class="speed-control-box">
+          <span class="speed-label">Kecepatan:</span>
+          <button class="sim-speed-btn" id="speed-pause" onclick="setSimSpeed(0)">Jeda</button>
+          <button class="sim-speed-btn active" id="speed-1x" onclick="setSimSpeed(1)">1x</button>
+          <button class="sim-speed-btn" id="speed-2x" onclick="setSimSpeed(2)">2x</button>
+          <button class="sim-speed-btn" id="speed-5x" onclick="setSimSpeed(5)">5x</button>
+        </div>
+
+        <div class="scenario-buttons">
+          <button class="scenario-btn rain-storm" id="btn-scenario-rain" onclick="triggerScenario('storm')">
+            <span>🌧️</span> Simulasi Badai Hujan
+          </button>
+          <button class="scenario-btn clean-drain" id="btn-scenario-clean" onclick="triggerScenario('clean')">
+            <span>🚜</span> Pembersihan Sedimen
+          </button>
+          <button class="scenario-btn" id="btn-scenario-pump" onclick="toggleAutoPump()">
+            <span>🚰</span> <span id="pump-btn-text">Pompa Simulasi: SIAGA</span>
+          </button>
+          <button class="scenario-btn sound-toggle" id="btn-sound-toggle" onclick="toggleAudioAlerts()">
+            <span id="sound-icon">🔔</span> <span id="sound-label">Audio On</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overview-grid">
+      <div class="overview-card glow-cyan">
+        <div class="ov-icon cyan">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <div class="ov-data">
+          <div class="ov-num" id="ov1">15</div>
+          <div class="ov-label">Node Simulasi</div>
+        </div>
+        <div class="ov-change up">Bojongsoang &amp; Bandung</div>
+      </div>
+      <div class="overview-card glow-red">
+        <div class="ov-icon red">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <div class="ov-data">
+          <div class="ov-num danger-text" id="ov2">3</div>
+          <div class="ov-label">Penyumbatan Kritis</div>
+        </div>
+        <div class="ov-change">Citarum &amp; Dayeuhkolot</div>
+      </div>
+      <div class="overview-card glow-yellow">
+        <div class="ov-icon yellow">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M12 3v1m0 16v1M4.22 4.22l.707.707m12.02 12.02l.707.707M1 12h1m18 0h1M4.22 19.78l.707-.707M18.95 5.05l-.707.707" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="2"/></svg>
+        </div>
+        <div class="ov-data">
+          <div class="ov-num warning-text" id="ov3">74%</div>
+          <div class="ov-label">Indeks skenario (contoh)</div>
+        </div>
+        <div class="ov-change">Bukan probabilitas banjir</div>
+      </div>
+      <div class="overview-card glow-green">
+        <div class="ov-icon green">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <div class="ov-data">
+          <div class="ov-num ok-text" id="ov4">—</div>
+          <div class="ov-label">Akurasi (belum diuji)</div>
+        </div>
+        <div class="ov-change up">Butuh dataset terlabel</div>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>Level Air · Simulasi</h3>
+          <div class="chart-legend">
+            <span><i class="dot cyan"></i>Zona A</span>
+            <span><i class="dot yellow"></i>Zona B</span>
+            <span><i class="dot red"></i>Zona C</span>
+          </div>
+        </div>
+        <canvas id="waterLevelChart" width="500" height="220"></canvas>
+      </div>
+      <div class="chart-card small-card">
+        <div class="chart-header">
+          <h3>Status Drainase</h3>
+        </div>
+        <canvas id="blockageChart" width="280" height="220"></canvas>
+        <div class="donut-legend">
+          <div class="dl-item"><i class="dot green"></i><span>Normal (38)</span></div>
+          <div class="dl-item"><i class="dot yellow"></i><span>Waspada (6)</span></div>
+          <div class="dl-item"><i class="dot red"></i><span>Kritis (3)</span></div>
+        </div>
+      </div>
+      <div class="chart-card small-card">
+        <div class="chart-header">
+          <h3>Debit Aliran (m3/jam)</h3>
+        </div>
+        <canvas id="flowChart" width="280" height="220"></canvas>
+      </div>
+    </div>
+
+    <div class="sensor-table-card">
+      <div class="table-header">
+        <h3>Status Node Simulasi</h3>
+        <div class="table-controls">
+          <input type="text" placeholder="Cari sensor..." class="search-input" id="sensorSearch" />
+          <select class="filter-select" id="statusFilter">
+            <option value="">Semua Status</option>
+            <option value="normal">Normal</option>
+            <option value="warning">Peringatan</option>
+            <option value="critical">Kritis</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrapper">
+        <table class="sensor-table" id="sensorTable">
+          <thead>
+            <tr>
+              <th>ID Sensor</th>
+              <th>Lokasi</th>
+              <th>Level Air</th>
+              <th>Debit (m3/h)</th>
+              <th>Penyumbatan</th>
+              <th>Status</th>
+              <th>Update</th>
+            </tr>
+          </thead>
+          <tbody id="sensorTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── LIVE AUDIT & EVENT LOG TERMINAL ── -->
+    <div class="live-event-terminal">
+      <div class="terminal-header">
+        <div class="terminal-title">
+          <span class="terminal-title-dot"></span>
+          <span>LOG SKENARIO SIMULASI</span>
+        </div>
+        <div class="terminal-actions">
+          <button class="terminal-btn" onclick="clearEventLogs()">Bersihkan</button>
+          <button class="terminal-btn" onclick="pauseEventLogs()" id="pause-logs-btn">Auto-Scroll: ON</button>
+        </div>
+      </div>
+      <div class="terminal-feed" id="eventLogFeed">
+        <!-- Live event logs will be dynamically inserted here -->
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3 — YOLO DETECTION -->
+  <section id="detection" class="section detection-section">
+    <div class="section-header">
+      <div class="section-tag">COMPUTER VISION</div>
+      <h2>Computer Vision <span class="gradient-text">Lokal &amp; Worker</span></h2>
+      <p>Uji citra lokal dengan Sobel, gerak dan detektor COCO opsional; CCTV dan bounding box bawaan hanya demo. Worker YOLO menerima model umum atau model kustom terlatih melalui backend.</p>
+    </div>
+
+    <div class="detection-grid">
+      <div class="camera-feeds">
+        <h3 class="feeds-title">Kanal CCTV contoh · simulasi</h3>
+        <div class="feeds-grid">
+          <div class="feed-card active" id="feed-1" onclick="selectFeed(1)">
+            <div class="feed-screen"><div class="feed-visual cam1"></div></div>
+            <div class="feed-info"><span>CAM-01</span><span class="feed-status critical">Kritis</span></div>
+            <small>Jembatan Citarum Bojongsoang KM 2.5</small>
+          </div>
+          <div class="feed-card" id="feed-2" onclick="selectFeed(2)">
+            <div class="feed-screen"><div class="feed-visual cam2"></div></div>
+            <div class="feed-info"><span>CAM-02</span><span class="feed-status warning">Waspada</span></div>
+            <small>Drainase Sukabirus - Telkom Univ</small>
+          </div>
+          <div class="feed-card" id="feed-3" onclick="selectFeed(3)">
+            <div class="feed-screen"><div class="feed-visual cam3"></div></div>
+            <div class="feed-info"><span>CAM-03</span><span class="feed-status critical">Kritis</span></div>
+            <small>Polder Retensi Cieunteung Baleendah</small>
+          </div>
+          <div class="feed-card" id="feed-4" onclick="selectFeed(4)">
+            <div class="feed-screen"><div class="feed-visual cam4"></div></div>
+            <div class="feed-info"><span>CAM-04</span><span class="feed-status ok">Normal</span></div>
+            <small>Pintu Air Dayeuhkolot (Cikapundung)</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="detection-main">
+        <div class="detection-screen">
+          <div class="detection-feed-header">
+            <span id="active-cam-label">CAM-01 x Jembatan Citarum Bojongsoang KM 2.5</span>
+            <div class="detection-controls">
+              <span class="camera-active-tag" id="camera-active-indicator">CCTV SIMULASI</span>
+              <span class="live-badge pulse">VISUAL ANALYSIS</span>
+            </div>
+          </div>
+          <div class="yolo-feed-wrapper" id="yolo-feed-wrapper">
+            <video id="webcam-video" autoplay playsinline muted></video>
+            <canvas id="yolo-live-canvas"></canvas>
+
+            <!-- Camera Help/Permission Overlay -->
+            <div id="cam-error-overlay" class="cam-error-overlay hidden">
+              <div class="cam-error-icon">📷</div>
+              <div class="cam-error-title">Akses Kamera Diperlukan</div>
+              <div class="cam-error-desc">Klik tombol "Izinkan" pada pop-up izin browser Anda untuk menganalisis citra pada perangkat. Tidak ada model drainase khusus yang dimuat otomatis.</div>
+              <button class="btn-primary" onclick="toggleWebcam()">Minta Ulang Izin Kamera</button>
+            </div>
+
+            <div class="yolo-hud-overlay">
+              <div class="hud-telemetry">
+                <span><span class="hud-tag">FPS:</span> <span class="hud-val" id="yolo-fps">—</span></span>
+                <span><span class="hud-tag">LATENCY:</span> <span class="hud-val" id="yolo-latency">—</span></span>
+                <span><span class="hud-tag">OBJEK:</span> <span class="hud-val" id="yolo-obj-count">—</span></span>
+                <span><span class="hud-tag">MODE:</span> <span class="hud-val" id="yolo-active-mode" style="color:var(--cyan)">DEMO BOX</span></span>
+              </div>
+              <div class="hud-status-badge" id="hud-cam-status">BLOCKAGE DETECTED</div>
+            </div>
+          </div>
+
+          <!-- ── ADVANCED YOLO TOOLBAR & CAMERA INTEGRATION ── -->
+          <div class="yolo-advanced-toolbar">
+            <div class="yolo-tools-left">
+              <button class="yolo-tool-btn" id="btn-webcam" onclick="toggleWebcam()" title="Hubungkan webcam laptop atau kamera HP ke AI detector">
+                <span>📷</span> <span id="webcam-btn-text">Buka Kamera Laptop / HP</span>
+              </button>
+
+              <select class="camera-select-box" id="camera-device-select" onchange="changeCameraFacingMode(this.value)" title="Pilih kamera">
+                <option value="user">📸 Kamera Depan (User)</option>
+                <option value="environment">📹 Kamera Belakang (Saluran Air)</option>
+              </select>
+
+              <button class="yolo-tool-btn" onclick="captureCvSnapshot()" title="Simpan tangkapan layar hasil deteksi AI">
+                <span>📸</span> <span>Snapshot AI</span>
+              </button>
+
+              <label class="yolo-tool-btn" style="cursor:pointer" title="Analisis lokal foto atau video Anda; file tidak diunggah ke server">
+                <span>📁</span> <span>Buka Media Lokal</span>
+                <input type="file" id="media-upload-input" accept="image/*,video/*" style="display:none" onchange="handleMediaUpload(event)">
+              </label>
+
+              <button type="button" id="dw-browser-ai" class="yolo-tool-btn">Aktifkan AI Objek (COCO)</button><span id="dw-browser-ai-status" role="status" aria-live="polite">Deteksi lokal opsional · model umum, bukan YOLO drainase</span>
+              <div class="cv-modes-group">
+                <button class="cv-mode-btn active" data-mode="yolo" onclick="setCvVisualMode('yolo', this)">Objek / Demo</button>
+                <button class="cv-mode-btn" data-mode="edge" onclick="setCvVisualMode('edge', this)">Sobel Edge</button>
+                <button class="cv-mode-btn" data-mode="heatmap" onclick="setCvVisualMode('heatmap', this)">Heatmap</button>
+                <button class="cv-mode-btn" data-mode="waterline" onclick="setCvVisualMode('waterline', this)">Waterline Grid</button>
+              </div>
+
+              <div class="confidence-slider-group">
+                <span>Conf Min:</span>
+                <input type="range" id="conf-slider" min="30" max="95" value="65" oninput="updateConfThreshold(this.value)">
+                <span id="conf-val-label">65%</span>
+              </div>
+            </div>
+            <div class="class-filter-pills">
+              <span class="filter-pill active" data-class="all" onclick="filterDetectionClass('all', this)">Semua</span>
+              <span class="filter-pill active" data-class="plastic" onclick="filterDetectionClass('plastic', this)">Plastik</span>
+              <span class="filter-pill active" data-class="debris" onclick="filterDetectionClass('debris', this)">Debris</span>
+              <span class="filter-pill active" data-class="sediment" onclick="filterDetectionClass('sediment', this)">Sedimen</span>
+              <span class="filter-pill active" data-class="blockage" onclick="filterDetectionClass('blockage', this)">Penyumbatan</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="detection-results">
+          <h4>Objek Terdeteksi</h4>
+          <div class="detection-list" id="detection-list">
+            <div class="det-item critical-det">
+              <div class="det-color" style="background:#ef4444"></div>
+              <div class="det-info">
+                <span class="det-class">Penyumbatan Parah</span>
+                <div class="det-bar"><div class="det-fill" style="width:94.2%;background:#ef4444"></div></div>
+              </div>
+              <span class="det-conf">94.2%</span>
+            </div>
+            <div class="det-item">
+              <div class="det-color" style="background:#a855f7"></div>
+              <div class="det-info">
+                <span class="det-class">Sampah Plastik</span>
+                <div class="det-bar"><div class="det-fill" style="width:81.3%;background:#a855f7"></div></div>
+              </div>
+              <span class="det-conf">81.3%</span>
+            </div>
+            <div class="det-item">
+              <div class="det-color" style="background:#22c55e"></div>
+              <div class="det-info">
+                <span class="det-class">Debris Organik</span>
+                <div class="det-bar"><div class="det-fill" style="width:87.5%;background:#22c55e"></div></div>
+              </div>
+              <span class="det-conf">87.5%</span>
+            </div>
+            <div class="det-item">
+              <div class="det-color" style="background:#f59e0b"></div>
+              <div class="det-info">
+                <span class="det-class">Sedimentasi</span>
+                <div class="det-bar"><div class="det-fill" style="width:73%;background:#f59e0b"></div></div>
+              </div>
+              <span class="det-conf">73.0%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="model-info-panel">
+        <h3>Model dan Validasi</h3>
+        <div class="model-stats">
+          <div class="ms-item"><span class="ms-label">Model</span><span class="ms-val accent-text">YOLOv8 (worker opsional)</span></div>
+          <div class="ms-item"><span class="ms-label">Dataset</span><span class="ms-val">Belum ada dataset terukur</span></div>
+          <div class="ms-item"><span class="ms-label">Kelas Deteksi</span><span class="ms-val">Model umum / kustom</span></div>
+          <div class="ms-item"><span class="ms-label">mAP@50</span><span class="ms-val ok-text">Belum diuji</span></div>
+          <div class="ms-item"><span class="ms-label">Precision</span><span class="ms-val ok-text">Belum diuji</span></div>
+          <div class="ms-item"><span class="ms-label">Recall</span><span class="ms-val ok-text">Belum diuji</span></div>
+          <div class="ms-item"><span class="ms-label">FPS</span><span class="ms-val">Tergantung perangkat</span></div>
+          <div class="ms-item"><span class="ms-label">Hardware</span><span class="ms-val">CPU / GPU (opsional)</span></div>
+        </div>
+        <div class="class-list">
+          <h4>Label target riset · belum tervalidasi</h4>
+          <div class="class-items">
+            <span class="class-tag c-red">Penyumbatan Parah</span>
+            <span class="class-tag c-orange">Penyumbatan Sedang</span>
+            <span class="class-tag c-yellow">Sampah Plastik</span>
+            <span class="class-tag c-green">Debris Organik</span>
+            <span class="class-tag c-blue">Sedimentasi</span>
+            <span class="class-tag c-purple">Minyak/Oli</span>
+            <span class="class-tag c-cyan">Air Jernih</span>
+            <span class="class-tag c-gray">Air Kotor</span>
+          </div>
+        </div>
+        <div class="confusion-matrix-mini">
+          <h4>Performa Model · Belum Diuji</h4>
+          <canvas id="perfChart" width="240" height="160"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4 — IoT SENSORS -->
+  <section id="iot" class="section iot-section">
+    <div class="section-header">
+      <div class="section-tag">JARINGAN IoT</div>
+      <h2>Sensor <span class="gradient-text">IoT</span> Terintegrasi</h2>
+      <p>Ilustrasi topologi jaringan, kartu sensor simulasi, dan parameter kandidat. Sensor terukur tersedia terpisah pada Data Lapangan.</p>
+    </div>
+    <div class="iot-grid">
+      <div class="iot-network-card">
+        <h3>Topologi Jaringan Sensor</h3>
+        <div class="network-visual">
+          <svg width="100%" viewBox="0 0 500 380" class="network-svg">
+            <defs>
+              <pattern id="smallGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#1e3a5f" stroke-width="0.5"/>
+              </pattern>
+            </defs>
+            <rect width="500" height="380" fill="#060d1a"/>
+            <rect width="500" height="380" fill="url(#smallGrid)"/>
+            <g stroke="#00e5ff" stroke-width="1" opacity="0.3">
+              <line x1="250" y1="190" x2="80" y2="80"/>
+              <line x1="250" y1="190" x2="420" y2="80"/>
+              <line x1="250" y1="190" x2="80" y2="300"/>
+              <line x1="250" y1="190" x2="420" y2="300"/>
+              <line x1="250" y1="190" x2="150" y2="190"/>
+              <line x1="250" y1="190" x2="350" y2="190"/>
+              <line x1="250" y1="190" x2="250" y2="80"/>
+              <line x1="250" y1="190" x2="250" y2="300"/>
+            </g>
+            <circle r="3" fill="#00e5ff"><animateMotion dur="2s" repeatCount="indefinite" path="M 250 190 L 80 80"/></circle>
+            <circle r="3" fill="#00e5ff"><animateMotion dur="2.5s" repeatCount="indefinite" path="M 250 190 L 420 300"/></circle>
+            <circle r="3" fill="#f59e0b"><animateMotion dur="1.8s" repeatCount="indefinite" path="M 250 190 L 80 300"/></circle>
+            <circle r="3" fill="#22c55e"><animateMotion dur="3s" repeatCount="indefinite" path="M 250 190 L 420 80"/></circle>
+            <circle cx="250" cy="190" r="30" fill="url(#hubGrad)" stroke="#00e5ff" stroke-width="2"/>
+            <circle cx="250" cy="190" r="20" fill="#00e5ff" opacity="0.2">
+              <animate attributeName="r" values="20;35;20" dur="2s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values="0.2;0;0.2" dur="2s" repeatCount="indefinite"/>
+            </circle>
+            <text x="250" y="186" text-anchor="middle" font-size="8" fill="white" font-family="monospace">TELKOM</text>
+            <text x="250" y="197" text-anchor="middle" font-size="8" fill="white" font-family="monospace">HUB BOJONGSOANG</text>
+            <circle cx="80" cy="80" r="18" fill="#1a0a0a" stroke="#ef4444" stroke-width="2"/>
+            <circle cx="80" cy="80" r="12" fill="#ef444420"><animate attributeName="r" values="12;20;12" dur="1.5s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.5;0;0.5" dur="1.5s" repeatCount="indefinite"/></circle>
+            <text x="80" y="77" text-anchor="middle" font-size="7" fill="#ef4444" font-family="monospace">S-01</text>
+            <text x="80" y="86" text-anchor="middle" font-size="6" fill="#ef4444" font-family="monospace">KRITIS</text>
+            <text x="80" y="107" text-anchor="middle" font-size="8" fill="#94a3b8">Citarum Bojongsoang</text>
+            <circle cx="420" cy="80" r="18" fill="#1a140a" stroke="#f59e0b" stroke-width="2"/>
+            <circle cx="420" cy="80" r="12" fill="#f59e0b20"><animate attributeName="r" values="12;20;12" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.4;0;0.4" dur="2s" repeatCount="indefinite"/></circle>
+            <text x="420" y="77" text-anchor="middle" font-size="7" fill="#f59e0b" font-family="monospace">S-02</text>
+            <text x="420" y="86" text-anchor="middle" font-size="6" fill="#f59e0b" font-family="monospace">WASPADA</text>
+            <text x="420" y="107" text-anchor="middle" font-size="8" fill="#94a3b8">Sukabirus Telkom</text>
+            <circle cx="150" cy="190" r="18" fill="#0a1a0a" stroke="#22c55e" stroke-width="2"/>
+            <text x="150" y="187" text-anchor="middle" font-size="7" fill="#22c55e" font-family="monospace">S-03</text>
+            <text x="150" y="196" text-anchor="middle" font-size="6" fill="#22c55e" font-family="monospace">NORMAL</text>
+            <text x="150" y="217" text-anchor="middle" font-size="8" fill="#94a3b8">Cieunteung Baleendah</text>
+            <circle cx="350" cy="190" r="18" fill="#0a1a0a" stroke="#22c55e" stroke-width="2"/>
+            <text x="350" y="187" text-anchor="middle" font-size="7" fill="#22c55e" font-family="monospace">S-04</text>
+            <text x="350" y="196" text-anchor="middle" font-size="6" fill="#22c55e" font-family="monospace">NORMAL</text>
+            <text x="350" y="217" text-anchor="middle" font-size="8" fill="#94a3b8">Dayeuhkolot</text>
+            <circle cx="80" cy="300" r="18" fill="#1a0a0a" stroke="#ef4444" stroke-width="2"/>
+            <circle cx="80" cy="300" r="12" fill="#ef444420"><animate attributeName="r" values="12;20;12" dur="1.3s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.5;0;0.5" dur="1.3s" repeatCount="indefinite"/></circle>
+            <text x="80" y="297" text-anchor="middle" font-size="7" fill="#ef4444" font-family="monospace">S-07</text>
+            <text x="80" y="306" text-anchor="middle" font-size="6" fill="#ef4444" font-family="monospace">KRITIS</text>
+            <text x="80" y="327" text-anchor="middle" font-size="8" fill="#94a3b8">Pintu Air Andir</text>
+            <circle cx="420" cy="300" r="18" fill="#0a1a0a" stroke="#22c55e" stroke-width="2"/>
+            <text x="420" y="297" text-anchor="middle" font-size="7" fill="#22c55e" font-family="monospace">S-12</text>
+            <text x="420" y="306" text-anchor="middle" font-size="6" fill="#22c55e" font-family="monospace">NORMAL</text>
+            <text x="420" y="327" text-anchor="middle" font-size="8" fill="#94a3b8">Citepus Buahbatu</text>
+            <circle cx="250" cy="80" r="18" fill="#0a1a0a" stroke="#22c55e" stroke-width="2"/>
+            <text x="250" y="77" text-anchor="middle" font-size="7" fill="#22c55e" font-family="monospace">S-09</text>
+            <text x="250" y="86" text-anchor="middle" font-size="6" fill="#22c55e" font-family="monospace">NORMAL</text>
+            <text x="250" y="107" text-anchor="middle" font-size="8" fill="#94a3b8">Sapan Tegalluar</text>
+            <circle cx="250" cy="300" r="18" fill="#1a140a" stroke="#f59e0b" stroke-width="2"/>
+            <text x="250" y="297" text-anchor="middle" font-size="7" fill="#f59e0b" font-family="monospace">S-14</text>
+            <text x="250" y="306" text-anchor="middle" font-size="6" fill="#f59e0b" font-family="monospace">WASPADA</text>
+            <text x="250" y="327" text-anchor="middle" font-size="8" fill="#94a3b8">Tanggul Cisirung</text>
+            <defs>
+              <radialGradient id="hubGrad" cx="50%" cy="50%">
+                <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.4"/>
+                <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0.1"/>
+              </radialGradient>
+            </defs>
+          </svg>
+        </div>
+      </div>
+
+      <div class="sensor-details">
+        <div class="sensor-active-banner">
+          <span>📡 Sensor Terpilih: <strong id="active-sensor-name" style="color:var(--cyan)">S-01 · Jembatan Citarum Bojongsoang</strong></span>
+          <span style="font-size:11px;color:var(--text-muted)" id="active-sensor-last-pkt">Paket contoh · simulasi</span>
+        </div>
+        <div class="sensor-detail-card" id="card-temp"><div class="sd-icon">🌡️</div><div class="sd-content"><div class="sd-title">Suhu Air</div><div class="sd-value" id="val-temp">28.4°C</div><div class="sd-gauge"><div class="sd-fill" id="gauge-temp" style="width:57%"></div></div><div class="sd-sub">Normal: 20-35°C</div></div></div>
+        <div class="sensor-detail-card" id="card-ph"><div class="sd-icon">💧</div><div class="sd-content"><div class="sd-title">pH Air</div><div class="sd-value" id="val-ph">6.8</div><div class="sd-gauge"><div class="sd-fill" id="gauge-ph" style="width:68%;background:linear-gradient(to right,#22c55e,#86efac)"></div></div><div class="sd-sub">Normal: 6.5-8.5</div></div></div>
+        <div class="sensor-detail-card critical-sd" id="card-level"><div class="sd-icon">📊</div><div class="sd-content"><div class="sd-title">Level Air (Ultrasonik)</div><div class="sd-value warning-text" id="val-level">87 cm</div><div class="sd-gauge"><div class="sd-fill" id="gauge-level" style="width:87%;background:linear-gradient(to right,#ef4444,#fca5a5)"></div></div><div class="sd-sub">Ambang prototipe: 80 cm</div></div></div>
+        <div class="sensor-detail-card" id="card-flow"><div class="sd-icon">🌊</div><div class="sd-content"><div class="sd-title">Debit Aliran</div><div class="sd-value" id="val-flow">2.3 m3/h</div><div class="sd-gauge"><div class="sd-fill" id="gauge-flow" style="width:30%;background:linear-gradient(to right,#0ea5e9,#7dd3fc)"></div></div><div class="sd-sub">Kapasitas: 8 m3/h</div></div></div>
+        <div class="sensor-detail-card" id="card-turb"><div class="sd-icon">🔬</div><div class="sd-content"><div class="sd-title">Turbiditas</div><div class="sd-value" id="val-turb">145 NTU</div><div class="sd-gauge"><div class="sd-fill" id="gauge-turb" style="width:58%;background:linear-gradient(to right,#f59e0b,#fde68a)"></div></div><div class="sd-sub">Batas: 250 NTU</div></div></div>
+        <div class="sensor-detail-card" id="card-rain"><div class="sd-icon">🌧️</div><div class="sd-content"><div class="sd-title">Curah Hujan</div><div class="sd-value" id="val-rain">32 mm/h</div><div class="sd-gauge"><div class="sd-fill" id="gauge-rain" style="width:64%;background:linear-gradient(to right,#818cf8,#c4b5fd)"></div></div><div class="sd-sub">Tinggi: >50 mm/h</div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 5 — PREDICTIVE MODEL -->
+  <section id="prediction" class="section prediction-section">
+    <div class="section-header">
+      <div class="section-tag">PEMODELAN PREDIKTIF</div>
+      <h2>Prediksi <span class="gradient-text">Risiko</span> Genangan</h2>
+      <p>Bagian ini menyajikan contoh skenario sintetis 24–72 jam. Proyeksi tren dari sampel yang benar-benar diterima tersedia di Data Lapangan; bukan prakiraan banjir resmi.</p>
+    </div>
+    <div class="prediction-layout">
+      <div class="prediction-main-card">
+        <div class="pred-header">
+          <h3>Skenario level air · simulasi</h3>
+          <div class="pred-controls">
+            <button class="pred-btn active" onclick="setPredWindow(24)">24 Jam</button>
+            <button class="pred-btn" onclick="setPredWindow(48)">48 Jam</button>
+            <button class="pred-btn" onclick="setPredWindow(72)">72 Jam</button>
+          </div>
+        </div>
+        <canvas id="predictionChart" width="700" height="260"></canvas>
+        <div class="pred-legend">
+          <span><i class="dot cyan"></i>Proyeksi skenario</span>
+          <span><i class="dot red"></i>Ambang Bahaya</span>
+          <span><i class="dot purple"></i>Rentang ilustrasi</span>
+        </div>
+      </div>
+
+      <div class="risk-cards">
+        <h3>Contoh Risiko per Zona · simulasi</h3>
+        <div class="risk-card r-critical">
+          <div class="risk-zone">Zona A — DAS Citarum Bojongsoang &amp; Dayeuhkolot</div>
+          <div class="risk-level">KRITIS</div>
+          <div class="risk-prob"><div class="risk-bar"><div class="risk-fill" style="width:89%"></div></div><span>89%</span></div>
+          <div class="risk-time">Ilustrasi waktu: ~20 mnt</div>
+        </div>
+        <div class="risk-card r-high">
+          <div class="risk-zone">Zona B — Cekungan Cieunteung &amp; Andir Baleendah</div>
+          <div class="risk-level high">TINGGI</div>
+          <div class="risk-prob"><div class="risk-bar"><div class="risk-fill" style="width:74%;background:linear-gradient(to right,#f59e0b,#fbbf24)"></div></div><span>74%</span></div>
+          <div class="risk-time">Ilustrasi waktu: ~35 mnt</div>
+        </div>
+        <div class="risk-card r-medium">
+          <div class="risk-zone">Zona C — Kawasan Sukabirus &amp; Buahbatu</div>
+          <div class="risk-level medium">SEDANG</div>
+          <div class="risk-prob"><div class="risk-bar"><div class="risk-fill" style="width:42%;background:linear-gradient(to right,#eab308,#facc15)"></div></div><span>42%</span></div>
+          <div class="risk-time">Ilustrasi waktu: ~2 jam</div>
+        </div>
+        <div class="risk-card r-low">
+          <div class="risk-zone">Zona D — Kolam Retensi Gedebage &amp; Sapan</div>
+          <div class="risk-level low">RENDAH</div>
+          <div class="risk-prob"><div class="risk-bar"><div class="risk-fill" style="width:18%;background:linear-gradient(to right,#22c55e,#4ade80)"></div></div><span>18%</span></div>
+          <div class="risk-time">Aliran Terkendali</div>
+        </div>
+      </div>
+
+      <div class="model-tech-card">
+        <h3>Teknologi Prediksi</h3>
+        <div class="tech-stack">
+          <div class="tech-item"><div class="tech-icon">&#129504;</div><div class="tech-content"><div class="tech-name">Tren linear (backend)</div><div class="tech-desc">Proyeksi sampel level air dengan pemeriksaan usia data</div></div></div>
+          <div class="tech-item"><div class="tech-icon">&#127794;</div><div class="tech-content"><div class="tech-name">Model klasifikasi lanjutan (rencana)</div><div class="tech-desc">Perlu dataset historis dan validasi sebelum implementasi</div></div></div>
+          <div class="tech-item"><div class="tech-icon">&#127760;</div><div class="tech-content"><div class="tech-name">Pemodelan hidrologi (rencana)</div><div class="tech-desc">Memerlukan survei DEM dan kalibrasi DAS</div></div></div>
+          <div class="tech-item"><div class="tech-icon">&#9889;</div><div class="tech-content"><div class="tech-name">Real-time Inference</div><div class="tech-desc">Pembaruan data saat sampel diterima</div></div></div>
+        </div>
+        <div class="model-accuracy">
+          <div class="ma-item"><span>RMSE</span><span class="ok-text">Belum diuji</span></div>
+          <div class="ma-item"><span>MAE</span><span class="ok-text">Belum diuji</span></div>
+          <div class="ma-item"><span>R2</span><span class="ok-text">Belum diuji</span></div>
+          <div class="ma-item"><span>Lead Time</span><span class="ok-text">Belum tervalidasi</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 6 — RISK MAP -->
+  <section id="map" class="section map-section">
+    <div class="section-header">
+      <div class="section-tag">PETA RISIKO</div>
+      <h2>Peta <span class="gradient-text">Risiko</span> Genangan Kota</h2>
+      <p>Peta skematis lokasi contoh, bukan peta risiko aktual atau peta navigasi/evakuasi.</p>
+    </div>
+    <div class="map-layout">
+      <div class="map-card">
+        <div class="map-controls">
+          <button class="map-btn active" onclick="setMapLayer('risk')">Risiko</button>
+          <button class="map-btn" onclick="setMapLayer('sensors')">Sensor</button>
+          <button class="map-btn" onclick="setMapLayer('flow')">Aliran</button>
+          <button class="map-btn" onclick="setMapLayer('rain')">Hujan</button>
+        </div>
+        <div class="map-container">
+          <svg width="100%" viewBox="0 0 700 500" class="city-map" id="city-map">
+            <defs>
+              <radialGradient id="zoneA" cx="30%" cy="25%">
+                <stop offset="0%" stop-color="#ef4444" stop-opacity="0.7"/>
+                <stop offset="100%" stop-color="#ef4444" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="zoneB" cx="60%" cy="50%">
+                <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.6"/>
+                <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="zoneC" cx="70%" cy="30%">
+                <stop offset="0%" stop-color="#eab308" stop-opacity="0.5"/>
+                <stop offset="100%" stop-color="#eab308" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="zoneD" cx="80%" cy="75%">
+                <stop offset="0%" stop-color="#22c55e" stop-opacity="0.4"/>
+                <stop offset="100%" stop-color="#22c55e" stop-opacity="0"/>
+              </radialGradient>
+              <pattern id="mapGrid" width="25" height="25" patternUnits="userSpaceOnUse">
+                <path d="M 25 0 L 0 0 0 25" fill="none" stroke="#1e3a5f" stroke-width="0.5"/>
+              </pattern>
+            </defs>
+            <rect width="700" height="500" fill="#060d1a"/>
+            <rect width="700" height="500" fill="url(#mapGrid)"/>
+
+            <!-- Citarum River Path (Meandering Blue River) -->
+            <path d="M 0 240 Q 180 210 260 260 T 450 210 T 700 250" fill="none" stroke="#0284c7" stroke-width="14" stroke-linecap="round" opacity="0.6"/>
+            <path d="M 0 240 Q 180 210 260 260 T 450 210 T 700 250" fill="none" stroke="#00e5ff" stroke-width="4" stroke-linecap="round" opacity="0.8">
+              <animate attributeName="stroke-dashoffset" values="100;0" dur="4s" repeatCount="indefinite"/>
+            </path>
+
+            <!-- Road Networks in Bojongsoang & Bandung Selatan -->
+            <g stroke="#1e3a5f" stroke-width="7" stroke-linecap="round">
+              <!-- Jl. Terusan Buahbatu ke Bojongsoang (Utara-Selatan) -->
+              <line x1="260" y1="0" x2="260" y2="500"/>
+              <!-- Jl. Raya Bojongsoang (Barat Laut ke Tenggara) -->
+              <line x1="120" y1="120" x2="600" y2="400"/>
+              <!-- Jl. Dayeuhkolot - Banjaran (Barat ke Timur) -->
+              <line x1="0" y1="310" x2="700" y2="310"/>
+              <!-- Akses Telkom Univ Sukabirus -->
+              <line x1="260" y1="150" x2="480" y2="150"/>
+              <!-- Akses Gedebage / Tol Padaleunyi -->
+              <line x1="0" y1="90" x2="700" y2="90"/>
+            </g>
+
+            <g font-size="9" fill="#38bdf8" font-family="sans-serif" text-anchor="middle" font-weight="600">
+              <text x="520" y="235">Sungai Citarum (DAS Hilir)</text>
+              <text x="210" y="45" fill="#94a3b8">Tol Padaleunyi / Buahbatu</text>
+              <text x="370" y="142" fill="#a78bfa">Kawasan Telkom University</text>
+              <text x="440" y="380" fill="#94a3b8">Jl. Raya Bojongsoang</text>
+              <text x="140" y="302" fill="#f87171">Dayeuhkolot</text>
+              <text x="580" y="302" fill="#fbbf24">Baleendah</text>
+            </g>
+
+            <!-- Risk Gradient Zones -->
+            <rect x="0" y="160" width="340" height="260" fill="url(#zoneA)"/>
+            <rect x="280" y="200" width="320" height="250" fill="url(#zoneB)"/>
+            <rect x="200" y="40" width="300" height="200" fill="url(#zoneC)"/>
+            <rect x="480" y="30" width="220" height="200" fill="url(#zoneD)"/>
+
+            <!-- Sensor Markers -->
+            <!-- S-01 Jembatan Citarum Bojongsoang -->
+            <g class="map-marker" onclick="openMapSensorModal('S-01')">
+              <circle cx="260" cy="255" r="11" fill="#ef4444" stroke="white" stroke-width="2"><animate attributeName="r" values="10;17;10" dur="1.4s" repeatCount="indefinite"/></circle>
+              <text x="260" y="259" text-anchor="middle" font-size="8" fill="white" font-weight="bold">S-01</text>
+            </g>
+            <!-- S-07 Kolam Retensi Andir Baleendah -->
+            <g class="map-marker" onclick="openMapSensorModal('S-07')">
+              <circle cx="560" cy="310" r="11" fill="#ef4444" stroke="white" stroke-width="2"><animate attributeName="r" values="10;16;10" dur="1.3s" repeatCount="indefinite"/></circle>
+              <text x="560" y="314" text-anchor="middle" font-size="8" fill="white" font-weight="bold">S-07</text>
+            </g>
+            <!-- S-02 Sukabirus Telkom -->
+            <g class="map-marker" onclick="openMapSensorModal('S-02')">
+              <circle cx="360" cy="150" r="9" fill="#f59e0b" stroke="white" stroke-width="2"/>
+              <text x="360" y="154" text-anchor="middle" font-size="8" fill="white" font-weight="bold">S-02</text>
+            </g>
+            <!-- S-10 Bunderan Bojongsoang -->
+            <g class="map-marker" onclick="openMapSensorModal('S-10')">
+              <circle cx="260" cy="340" r="9" fill="#f59e0b" stroke="white" stroke-width="2"/>
+              <text x="260" y="344" text-anchor="middle" font-size="8" fill="white" font-weight="bold">S-10</text>
+            </g>
+            <!-- S-03 Polder Cieunteung Baleendah -->
+            <g class="map-marker" onclick="openMapSensorModal('S-03')">
+              <circle cx="480" cy="290" r="8" fill="#22c55e" stroke="white" stroke-width="1.5"/>
+              <text x="480" y="294" text-anchor="middle" font-size="7" fill="white">S-03</text>
+            </g>
+            <!-- S-04 Pintu Air Dayeuhkolot -->
+            <g class="map-marker" onclick="openMapSensorModal('S-04')">
+              <circle cx="120" cy="270" r="8" fill="#22c55e" stroke="white" stroke-width="1.5"/>
+              <text x="120" y="274" text-anchor="middle" font-size="7" fill="white">S-04</text>
+            </g>
+            <!-- S-06 Kolam Retensi Gedebage -->
+            <g class="map-marker" onclick="openMapSensorModal('S-06')">
+              <circle cx="580" cy="100" r="8" fill="#22c55e" stroke="white" stroke-width="1.5"/>
+              <text x="580" y="104" text-anchor="middle" font-size="7" fill="white">S-06</text>
+            </g>
+            <!-- S-12 Citepus Buahbatu -->
+            <g class="map-marker" onclick="openMapSensorModal('S-12')">
+              <circle cx="170" cy="110" r="8" fill="#22c55e" stroke="white" stroke-width="1.5"/>
+              <text x="170" y="114" text-anchor="middle" font-size="7" fill="white">S-12</text>
+            </g>
+
+            <!-- Legend Box -->
+            <rect x="10" y="415" width="230" height="78" rx="6" fill="#0a0f1a" stroke="#1e3a5f" stroke-width="1"/>
+            <text x="20" y="432" font-size="9" fill="#94a3b8" font-weight="bold">LEGENDA SPASIAL BANDUNG</text>
+            <circle cx="25" cy="446" r="5" fill="#ef4444"/><text x="35" y="450" font-size="8" fill="#cbd5e1">Sensor Kritis (Citarum / Andir)</text>
+            <circle cx="25" cy="460" r="5" fill="#f59e0b"/><text x="35" y="464" font-size="8" fill="#cbd5e1">Sensor Waspada (Sukabirus / Bunderan)</text>
+            <circle cx="25" cy="474" r="5" fill="#22c55e"/><text x="35" y="478" font-size="8" fill="#cbd5e1">Sensor Normal (Dayeuhkolot / Gedebage)</text>
+
+            <!-- Compass -->
+            <g transform="translate(655, 35)">
+              <circle cx="0" cy="0" r="20" fill="#0a0f1a" stroke="#1e3a5f" stroke-width="1"/>
+              <text x="0" y="-8" text-anchor="middle" font-size="8" fill="#00e5ff" font-weight="bold">U</text>
+              <text x="0" y="14" text-anchor="middle" font-size="7" fill="#475569">S</text>
+              <text x="-12" y="4" text-anchor="middle" font-size="7" fill="#475569">B</text>
+              <text x="12" y="4" text-anchor="middle" font-size="7" fill="#475569">T</text>
+              <line x1="0" y1="-5" x2="0" y2="-15" stroke="#00e5ff" stroke-width="2"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+      <div class="map-stats-panel">
+        <h3>Statistik Zona Demo</h3>
+        <div class="zone-stats">
+          <div class="zone-stat-item critical-zone">
+            <div class="zone-dot"></div>
+            <div class="zone-info">
+              <div class="zone-name">Zona A (DAS Citarum Bojongsoang)</div>
+              <div class="zone-risk-bar"><div style="width:89%;background:#ef4444"></div></div>
+              <div class="zone-details">Risiko: 89% · Luas: 4.2 km²</div>
+            </div>
+          </div>
+          <div class="zone-stat-item warning-zone">
+            <div class="zone-dot yellow-dot"></div>
+            <div class="zone-info">
+              <div class="zone-name">Zona B (Cieunteung &amp; Andir Baleendah)</div>
+              <div class="zone-risk-bar"><div style="width:74%;background:#f59e0b"></div></div>
+              <div class="zone-details">Risiko: 74% · Luas: 3.5 km²</div>
+            </div>
+          </div>
+          <div class="zone-stat-item medium-zone">
+            <div class="zone-dot orange-dot"></div>
+            <div class="zone-info">
+              <div class="zone-name">Zona C (Sukabirus Telkom &amp; Buahbatu)</div>
+              <div class="zone-risk-bar"><div style="width:42%;background:#eab308"></div></div>
+              <div class="zone-details">Risiko: 42% · Luas: 5.1 km²</div>
+            </div>
+          </div>
+          <div class="zone-stat-item ok-zone">
+            <div class="zone-dot green-dot"></div>
+            <div class="zone-info">
+              <div class="zone-name">Zona D (Gedebage &amp; Tegalluar)</div>
+              <div class="zone-risk-bar"><div style="width:18%;background:#22c55e"></div></div>
+              <div class="zone-details">Risiko: 18% · Luas: 6.8 km²</div>
+            </div>
+          </div>
+        </div>
+        <div class="emergency-contacts"><h4>Informasi bencana resmi</h4><p>Untuk kondisi aktual, gunakan informasi resmi BPBD setempat dan BMKG. Nomor kontak contoh tidak ditampilkan karena belum diverifikasi.</p><a href="https://www.bmkg.go.id/" target="_blank" rel="noopener noreferrer">BMKG resmi</a></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 7 — ABOUT -->
+  <section id="about" class="section about-section">
+    <div class="section-header">
+      <div class="section-tag">TENTANG PROYEK</div>
+      <h2>Tentang <span class="gradient-text">DrainWatch</span></h2>
+      <p>Inovasi teknologi terpadu untuk perkotaan yang lebih tangguh dan berkelanjutan</p>
+    </div>
+    <div class="about-grid">
+      <div class="about-desc-card">
+        <div class="about-brand-banner">
+          <img src="assets/drainwatch-logo-full.jpg" alt="DrainWatch — Urban Water Intelligence" />
+        </div>
+        <h3>Misi Proyek</h3>
+        <p>DrainWatch adalah sistem pemantauan drainase cerdas generasi berikutnya yang mengintegrasikan tiga teknologi inti — <strong>Computer Vision berbasis YOLO</strong>, jaringan <strong>IoT sensor</strong>, dan <strong>analisis tren transparan</strong> — untuk membantu eksplorasi kondisi drainase. Validasi lapangan dan pelatihan model khusus masih diperlukan.</p>
+        <p>Sistem ini dirancang untuk mendukung ketahanan infrastruktur perkotaan dalam menghadapi tantangan perubahan iklim dan urbanisasi yang semakin intensif.</p>
+        <div class="about-tags">
+          <span class="about-tag">Smart City</span>
+          <span class="about-tag">Computer Vision</span>
+          <span class="about-tag">IoT</span>
+          <span class="about-tag">AI/ML</span>
+          <span class="about-tag">YOLO</span>
+          <span class="about-tag">Tren linear</span>
+          <span class="about-tag">Edge Computing</span>
+          <span class="about-tag">Urban Resilience</span>
+        </div>
+      </div>
+      <div class="tech-stack-card">
+        <h3>Stack Teknologi</h3>
+        <div class="tech-layers">
+          <div class="tech-layer">
+            <div class="layer-label">Persepsi</div>
+            <div class="layer-items">
+              <div class="layer-item"><span class="li-icon">&#128247;</span><div><b>CCTV IP Camera</b><small>4K, IR Night Vision</small></div></div>
+              <div class="layer-item"><span class="li-icon">&#128225;</span><div><b>IoT Sensor Node</b><small>Ultrasonic, pH, Turbidity</small></div></div>
+              <div class="layer-item"><span class="li-icon">&#127783;</span><div><b>Rain Gauge</b><small>Open-Meteo model cuaca</small></div></div>
+            </div>
+          </div>
+          <div class="tech-layer">
+            <div class="layer-label">Pemrosesan Edge</div>
+            <div class="layer-items">
+              <div class="layer-item"><span class="li-icon">&#9881;</span><div><b>NVIDIA Jetson Orin</b><small>YOLOv8 worker opsional</small></div></div>
+              <div class="layer-item"><span class="li-icon">&#128279;</span><div><b>LoRaWAN Gateway</b><small>MQTT Protocol</small></div></div>
+            </div>
+          </div>
+          <div class="tech-layer">
+            <div class="layer-label">Platform Cloud</div>
+            <div class="layer-items">
+              <div class="layer-item"><span class="li-icon">&#9729;</span><div><b>Cloud Server</b><small>Docker + FastAPI</small></div></div>
+              <div class="layer-item"><span class="li-icon">&#128451;</span><div><b>SQLite (riwayat)</b><small>Time-series data storage</small></div></div>
+              <div class="layer-item"><span class="li-icon">&#129504;</span><div><b>ML Pipeline</b><small>Python, TensorFlow, PyTorch</small></div></div>
+            </div>
+          </div>
+          <div class="tech-layer">
+            <div class="layer-label">Aplikasi</div>
+            <div class="layer-items">
+              <div class="layer-item"><span class="li-icon">&#127760;</span><div><b>Web Dashboard</b><small>Real-time monitoring</small></div></div>
+              <div class="layer-item"><span class="li-icon">&#128241;</span><div><b>Mobile App</b><small>Web responsif · aplikasi native direncanakan</small></div></div>
+              <div class="layer-item"><span class="li-icon">&#128680;</span><div><b>Early Warning System</b><small>Notifikasi prototipe di dasbor</small></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="impact-card">
+        <h3>Target Penelitian · Belum Tervalidasi</h3>
+        <div class="impact-grid">
+          <div class="impact-item"><div class="impact-num" >—</div><div class="impact-unit">%</div><div class="impact-label">Akurasi deteksi penyumbatan</div></div>
+          <div class="impact-item"><div class="impact-num" >—</div><div class="impact-unit">jam</div><div class="impact-label">Lead time prediksi banjir</div></div>
+          <div class="impact-item"><div class="impact-num" >—</div><div class="impact-unit">%</div><div class="impact-label">Pengurangan dampak banjir</div></div>
+          <div class="impact-item"><div class="impact-num" data-target="15">0</div><div class="impact-unit">titik</div><div class="impact-label">Node demo (bukan terpasang)</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="footer-content">
+      <div class="footer-brand">
+        <div class="footer-logo">
+          <img src="assets/drainwatch-logo.png" alt="DrainWatch Logo" width="36" height="36" class="footer-logo-img" />
+          <span>DRAIN<span class="accent">WATCH</span></span>
+        </div>
+        <p class="footer-tagline">Urban Water Intelligence</p>
+        <p>Sistem Pemantauan Drainase Cerdas Berbasis Computer Vision, IoT, dan Pemodelan Prediktif</p>
+      </div>
+      <div class="footer-links">
+        <div class="fl-col">
+          <h4>Sistem</h4>
+          <a href="#dashboard">Dashboard</a>
+          <a href="#detection">Deteksi YOLO</a>
+          <a href="#iot">Sensor IoT</a>
+          <a href="#prediction">Prediksi</a>
+        </div>
+        <div class="fl-col">
+          <h4>Informasi</h4>
+          <a href="#map">Peta Risiko</a>
+          <a href="#about">Tentang</a>
+          <a href="#">Dokumentasi</a>
+          <a href="#">API</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 DrainWatch — Infrastruktur Perkotaan Berkelanjutan</span>
+      <span>v2.1.0 · YOLOv8 · Python 3.11 · TF 2.15</span>
+    </div>
+  </footer>
+
+  <button class="back-to-top" id="backToTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">&#8593;</button>
+
+  <!-- ── GIS MAP INSPECTOR MODAL ── -->
+  <div class="map-inspector-modal" id="mapModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h4><span id="modal-sensor-badge" class="status-badge status-critical">KRITIS</span> <span id="modal-sensor-id">S-01</span></h4>
+        <button class="modal-close-btn" onclick="closeMapModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:14px;color:var(--text-secondary);margin-bottom:14px" id="modal-sensor-loc">Jembatan Citarum Bojongsoang KM 2.5 (Zona A)</p>
+        <div class="modal-telemetry-grid">
+          <div class="modal-stat-box">
+            <div class="modal-stat-label">Level Air Saat Ini</div>
+            <div class="modal-stat-value" id="modal-stat-level" style="color:var(--red)">87.2 cm</div>
+          </div>
+          <div class="modal-stat-box">
+            <div class="modal-stat-label">Tingkat Penyumbatan</div>
+            <div class="modal-stat-value" id="modal-stat-blockage" style="color:var(--red)">89%</div>
+          </div>
+          <div class="modal-stat-box">
+            <div class="modal-stat-label">Debit Aliran Air</div>
+            <div class="modal-stat-value" id="modal-stat-flow" style="color:var(--cyan)">2.1 m³/h</div>
+          </div>
+          <div class="modal-stat-box">
+            <div class="modal-stat-label">AI CCTV Status</div>
+            <div class="modal-stat-value" id="modal-stat-cctv" style="color:#22c55e">ONLINE</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px">
+          <button class="btn-primary" style="flex:1;justify-content:center;padding:10px" onclick="jumpToCCTV()">
+            <span>📹</span> Tinjau CCTV YOLO
+          </button>
+          <button class="btn-secondary" style="padding:10px 16px" onclick="closeMapModal()">
+            Tutup
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── LIVE TOAST NOTIFICATION CONTAINER ── -->
+  <div id="live-toast-container"></div>
+
+  <script src="js/browser-cv.js"></script>
+  <script src="js/main.js"></script>
+  <script type="module" src="js/live-monitor.js"></script>
+</body>
+</html>

@@ -13,6 +13,7 @@ const char* MQTT_USER = "";
 const char* MQTT_PASS = "";
 const char* SENSOR_ID = "S-01";
 const char* SENSOR_LOCATION = "Configure installation site";
+const bool ENABLE_MQTT = false;  // USB Serial is independent; opt in only for a configured broker.
 const bool ENABLE_REMOTE_PUMP = false;
 const unsigned long PUMP_MAX_RUN_MS = 15000;
 
@@ -23,7 +24,8 @@ String TOPIC_COMMAND = String("drainwatch/sensor/") + SENSOR_ID + "/pump";
 #define PIN_RELAY_PUMP 23
 #define PIN_STATUS_LED 2
 // Site-specific calibration from sensor position to channel bottom.
-const float TOTAL_DRAIN_DEPTH_CM = 120.0;
+const bool CALIBRATION_CONFIRMED = false; // Set true only after measuring installed sensor-to-bottom distance.
+const float TOTAL_DRAIN_DEPTH_CM = 120.0; // Example value: replace with measurement.
 const unsigned long TELEMETRY_INTERVAL_MS = 2000;
 unsigned long lastTelemetryTime = 0, lastReconnect = 0, pumpStarted = 0;
 bool pumpOn = false;
@@ -66,7 +68,7 @@ float readUltrasonicDistance() {
 }
 
 bool pumpConfigured() {
-  return ENABLE_REMOTE_PUMP && strlen(MQTT_USER) > 0 && strlen(MQTT_PASS) > 0;
+  return ENABLE_MQTT && ENABLE_REMOTE_PUMP && strlen(MQTT_USER) > 0 && strlen(MQTT_PASS) > 0;
 }
 
 void onMqttMessage(char* topic, byte* payload, unsigned int length) {
@@ -91,35 +93,38 @@ void setup() {
   pinMode(PIN_STATUS_LED, OUTPUT);
   pumpOff();
   digitalWrite(PIN_STATUS_LED, LOW);
-  WiFi.mode(WIFI_STA);
-  WiFi.setAutoReconnect(true);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-  mqttClient.setServer(MQTT_BROKER, MQTT_PORT);
-  mqttClient.setCallback(onMqttMessage);
-  mqttClient.setSocketTimeout(2);
-  mqttClient.setBufferSize(512);
+  if (ENABLE_MQTT) {
+    WiFi.mode(WIFI_STA);
+    WiFi.setAutoReconnect(true);
+    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+    mqttClient.setServer(MQTT_BROKER, MQTT_PORT);
+    mqttClient.setCallback(onMqttMessage);
+    mqttClient.setSocketTimeout(2);
+    mqttClient.setBufferSize(512);
+  }
+  Serial.println("[DrainWatch] USB serial ready: 115200 baud; newline JSON follows valid calibrated measurements");
 }
 
 void loop() {
   unsigned long now = millis();
   if (pumpOn && (now - pumpStarted >= PUMP_MAX_RUN_MS || WiFi.status() != WL_CONNECTED || !mqttClient.connected())) pumpOff();
-  if (WiFi.status() != WL_CONNECTED) {
-    pumpOff(); digitalWrite(PIN_STATUS_LED, LOW); delay(100); return;
-  }
-  if (!mqttClient.connected()) {
-    digitalWrite(PIN_STATUS_LED, LOW);
-    if (now - lastReconnect >= 4000) {
+  // Wi-Fi or MQTT outages must never prevent USB serial observations.
+  if (ENABLE_MQTT && WiFi.status() == WL_CONNECTED) {
+    if (!mqttClient.connected() && now - lastReconnect >= 4000) {
       lastReconnect = now;
       String clientId = "ESP32_DrainWatch_" + String(SENSOR_ID);
       bool connected = strlen(MQTT_USER) > 0 ? mqttClient.connect(clientId.c_str(), MQTT_USER, MQTT_PASS) : mqttClient.connect(clientId.c_str());
       if (connected && pumpConfigured()) mqttClient.subscribe(TOPIC_COMMAND.c_str());
     }
-    delay(50); return;
+    if (mqttClient.connected()) mqttClient.loop();
   }
-  mqttClient.loop();
-  digitalWrite(PIN_STATUS_LED, HIGH);
+  digitalWrite(PIN_STATUS_LED, ENABLE_MQTT && mqttClient.connected() ? HIGH : LOW);
   if (now - lastTelemetryTime < TELEMETRY_INTERVAL_MS) return;
   lastTelemetryTime = now;
+  if (!CALIBRATION_CONFIRMED || TOTAL_DRAIN_DEPTH_CM <= 2.0) {
+    Serial.println("[CALIBRATION REQUIRED] Measure and set TOTAL_DRAIN_DEPTH_CM before telemetry");
+    return;
+  }
   float distanceCm = readUltrasonicDistance();
   if (isnan(distanceCm)) {
     Serial.println("[SENSOR ERROR] Echo invalid, no water-level observation published");
@@ -137,6 +142,9 @@ void loop() {
   // The backend records server receipt time and derives the example alert band.
   char jsonBuffer[512];
   size_t length = serializeJson(doc, jsonBuffer);
-  if (length && length < sizeof(jsonBuffer) && mqttClient.publish(TOPIC_TELEMETRY.c_str(), jsonBuffer)) Serial.println("[MQTT] Measurement published");
-  else Serial.println("[MQTT ERROR] Measurement not sent");
+  if (!length || length >= sizeof(jsonBuffer)) { Serial.println("[SERIAL ERROR] Payload too large"); return; }
+  Serial.println(jsonBuffer); // newline-delimited JSON, works without Wi-Fi or MQTT.
+  if (ENABLE_MQTT && mqttClient.connected() && !mqttClient.publish(TOPIC_TELEMETRY.c_str(), jsonBuffer)) {
+    Serial.println("[MQTT ERROR] Measurement not sent");
+  }
 }

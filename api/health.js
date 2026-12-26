@@ -10,12 +10,15 @@ export default function handler(req, res) {
     scope: 'serverless_liveness',
     platform: 'Vercel Serverless',
     service: 'DrainWatch',
-    version: '3.0.0',
+    version: '4.0.0',
     data_mode: 'demo',
     features: {
       weather: { endpoint: '/api/weather', status: 'configured', source: 'weather_model', checked: false },
       sensors: { endpoint: '/api/sensors', status: 'demo_only', source: 'simulated', checked: false },
       cv_worker: { status: 'external_backend_required', checked: false },
+      browser_yolo: { status: 'client_model_download_required', checked: false },
+      photo_analysis: { status: 'browser_workspace_available', checked: false },
+      browser_iot: { status: 'requires_compatible_device_or_wss_broker', checked: false },
       iot_telemetry: { status: 'external_backend_required', checked: false },
       flood_prediction: { status: 'external_backend_required', checked: false }
     },

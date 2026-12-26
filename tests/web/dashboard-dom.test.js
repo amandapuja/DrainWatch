@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {JSDOM} from 'jsdom';
-const html=readFileSync(new URL('../../index.html',import.meta.url),'utf8');
+const html=readFileSync(new URL('./v3-dashboard.fixture.html',import.meta.url),'utf8');
 const sleep=()=>new Promise(r=>setTimeout(r,10));
 const context=()=>new Proxy({createLinearGradient:()=>({addColorStop(){}}),measureText:()=>({width:10})},{get:(target,key)=>target[key]||(()=>{}),set:(target,key,value)=>(target[key]=value,true)});
 test('live-monitor DOM uses backend samples and keeps a simulated source distinct',async()=>{

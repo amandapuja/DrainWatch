@@ -1,6 +1,6 @@
 {
   "name": "drainwatch",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "type": "module",
   "description": "Sistem Pemantauan Drainase Cerdas Berbasis Computer Vision, IoT, dan Pemodelan Prediktif - Area Bojongsoang dan Bandung Raya",
   "main": "index.html",
