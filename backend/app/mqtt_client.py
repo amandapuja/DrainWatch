@@ -1,89 +1,96 @@
+"""Asynchronous MQTT bridge with reconnect and explicit availability."""
 import asyncio
 import json
 import logging
+import uuid
 from typing import Optional, Callable
 import paho.mqtt.client as mqtt
 
-logger = logging.getLogger("DrainWatch.MQTT")
+logger = logging.getLogger('DrainWatch.MQTT')
+
 
 class MQTTManager:
-    def __init__(
-        self,
-        broker_host: str = "localhost",
-        broker_port: int = 1883,
-        username: Optional[str] = None,
-        password: Optional[str] = None,
-        on_message_callback: Optional[Callable] = None,
-    ):
-        self.broker_host = broker_host
-        self.broker_port = broker_port
-        self.username = username
-        self.password = password
+    def __init__(self, broker_host='localhost', broker_port=1883, username=None, password=None, tls=False, enabled=True, on_message_callback: Optional[Callable] = None):
+        self.broker_host, self.broker_port = broker_host, broker_port
+        self.username, self.password = username, password
+        self.enabled = enabled
         self.on_message_callback = on_message_callback
         self.loop: Optional[asyncio.AbstractEventLoop] = None
-        
-        # Paho MQTT 2.0+ Callback API Version
-        try:
-            self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="DrainWatch_Backend_Core")
-        except AttributeError:
-            self.client = mqtt.Client(client_id="DrainWatch_Backend_Core")
-
-        if self.username and self.password:
-            self.client.username_pw_set(self.username, self.password)
-
+        self.connected = False
+        self._started = False
+        self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f'DrainWatch-backend-{uuid.uuid4().hex[:8]}')
+        if username and password:
+            self.client.username_pw_set(username, password)
+        if tls:
+            # System CA bundle; do not disable certificate verification.
+            self.client.tls_set()
+        self.client.reconnect_delay_set(min_delay=1, max_delay=30)
         self.client.on_connect = self._on_connect
         self.client.on_disconnect = self._on_disconnect
         self.client.on_message = self._on_message
 
-    def _on_connect(self, client, userdata, flags, rc, properties=None):
-        if rc == 0:
-            logger.info(f"Berhasil terhubung ke MQTT Broker: {self.broker_host}:{self.broker_port}")
-            # Subscribe ke seluruh telemetri sensor node
-            client.subscribe("drainwatch/sensor/+/telemetry", qos=1)
-            client.subscribe("drainwatch/sensor/+/alert", qos=1)
-            logger.info("Berlangganan (Subscribed) ke topik: drainwatch/sensor/+/telemetry")
+    def _on_connect(self, client, userdata, flags, reason_code, properties=None):
+        self.connected = reason_code == 0
+        if self.connected:
+            client.subscribe('drainwatch/sensor/+/telemetry', qos=1)
+            logger.info('MQTT connected to %s:%s', self.broker_host, self.broker_port)
         else:
-            logger.error(f"Gagal koneksi ke MQTT broker, return code: {rc}")
+            logger.warning('MQTT connection rejected: %s', reason_code)
 
-    def _on_disconnect(self, client, userdata, flags, rc=None, properties=None):
-        logger.warning(f"Koneksi MQTT terputus. Return code: {rc}. Mencoba menyambung kembali...")
+    def _on_disconnect(self, client, userdata, flags, reason_code, properties=None):
+        self.connected = False
+        logger.info('MQTT disconnected: %s', reason_code)
 
     def _on_message(self, client, userdata, msg):
+        if len(msg.payload) > 16_384:
+            logger.warning('Discarded oversized MQTT telemetry')
+            return
         try:
-            payload_str = msg.payload.decode("utf-8")
-            topic = msg.topic
-            data = json.loads(payload_str)
-            logger.debug(f"Pesan MQTT diterima di [{topic}]: {data}")
-
-            # Teruskan ke asyncio event loop agar di-handle async oleh WebSocket Manager
+            def reject_nonfinite(value):
+                raise ValueError('nonfinite JSON')
+            payload = json.loads(msg.payload.decode('utf-8'), parse_constant=reject_nonfinite)
+            if not isinstance(payload, dict):
+                raise ValueError('payload is not an object')
             if self.loop and self.on_message_callback and self.loop.is_running():
-                asyncio.run_coroutine_threadsafe(
-                    self.on_message_callback(topic, data),
-                    self.loop
-                )
-        except Exception as e:
-            logger.error(f"Error memproses pesan MQTT: {e}")
+                job = asyncio.run_coroutine_threadsafe(self.on_message_callback(msg.topic, payload), self.loop)
+                job.add_done_callback(self._log_callback_error)
+        except (ValueError, UnicodeError):
+            logger.warning('Discarded malformed MQTT telemetry')
 
-    def start(self, loop: asyncio.AbstractEventLoop):
-        """Memulai loop MQTT pada background thread yang terintegrasi dengan asyncio"""
+    @staticmethod
+    def _log_callback_error(job):
+        try:
+            job.result()
+        except Exception:
+            logger.exception('MQTT telemetry callback failed')
+
+    def start(self, loop):
         self.loop = loop
+        if not self.enabled:
+            logger.info('MQTT disabled; HTTP ingest still available')
+            return
         try:
             self.client.connect_async(self.broker_host, self.broker_port, keepalive=60)
             self.client.loop_start()
-            logger.info("MQTT Client Background Loop dimulai.")
-        except Exception as e:
-            logger.warning(f"Peringatan: Gagal menyambung ke MQTT Broker ({self.broker_host}:{self.broker_port}): {e}")
-            logger.warning("Pastikan Mosquitto MQTT broker aktif. Backend tetap berjalan untuk WebSocket & REST API.")
+            self._started = True
+        except Exception:
+            logger.exception('MQTT startup failed; HTTP and WebSocket remain available')
 
     def stop(self):
-        self.client.loop_stop()
-        self.client.disconnect()
-        logger.info("MQTT Client Background Loop dihentikan.")
+        if self._started:
+            self.client.disconnect()
+            self.client.loop_stop()
+        self.connected = False
+        self._started = False
+        self.loop = None
 
-    def publish_command(self, topic: str, payload: dict):
-        """Publish kontrol (misal: aktifkan pompa drainase)"""
+    def publish_command(self, topic: str, payload: dict) -> bool:
+        if not self.connected:
+            return False
         try:
-            self.client.publish(topic, json.dumps(payload), qos=1)
-            logger.info(f"Perintah dikirim ke MQTT [{topic}]: {payload}")
-        except Exception as e:
-            logger.error(f"Gagal publish command ke MQTT: {e}")
+            result = self.client.publish(topic, json.dumps(payload), qos=1, retain=False)
+            # Accepted for MQTT transmission; not device acknowledgement.
+            return result.rc == mqtt.MQTT_ERR_SUCCESS
+        except Exception:
+            logger.exception('MQTT command publish failed')
+            return False

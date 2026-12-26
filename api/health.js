@@ -1,17 +1,23 @@
-// Vercel Serverless Function: /api/health
+// Serverless liveness only; this endpoint does not probe sensors or the CV worker.
 export default function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.status(200).json({
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method && req.method !== 'GET') {
+    res.setHeader('Allow', 'GET');
+    return res.status(405).json({ status: 'error', message: 'Metode tidak didukung.' });
+  }
+  return res.status(200).json({
     status: 'online',
+    scope: 'serverless_liveness',
     platform: 'Vercel Serverless',
-    service: 'DrainWatch Smart Drainage Intelligence',
-    version: '2.5.0',
-    location: 'Bojongsoang & Bandung Raya (DAS Citarum)',
+    service: 'DrainWatch',
+    version: '3.0.0',
+    data_mode: 'demo',
     features: {
-      open_meteo_live: true,
-      webcam_webrtc_yolo: true,
-      iot_telemetry: true,
-      lstm_flood_predict: true
+      weather: { endpoint: '/api/weather', status: 'configured', source: 'weather_model', checked: false },
+      sensors: { endpoint: '/api/sensors', status: 'demo_only', source: 'simulated', checked: false },
+      cv_worker: { status: 'external_backend_required', checked: false },
+      iot_telemetry: { status: 'external_backend_required', checked: false },
+      flood_prediction: { status: 'external_backend_required', checked: false }
     },
     timestamp: new Date().toISOString()
   });

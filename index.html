@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DrainWatch — Sistem Pemantauan Drainase Cerdas Bojongsoang & Bandung Raya</title>
-  <meta name="description" content="DrainWatch: Sistem pemantauan drainase cerdas real-time berbasis Computer Vision YOLO, IoT telemetri, dan pemodelan prediktif untuk wilayah Bojongsoang, Dayeuhkolot, Baleendah, dan Bandung sekitarnya." />
+  <meta name="description" content="DrainWatch: Prototipe pemantauan drainase berbasis Computer Vision, IoT telemetri dan analisis tren untuk wilayah Bojongsoang, Dayeuhkolot, Baleendah, dan Bandung sekitarnya." />
   <meta name="keywords" content="DrainWatch, Bojongsoang, Dayeuhkolot, Baleendah, Citarum, Bandung, drainase cerdas, computer vision, YOLOv8, webcam, IoT, smart city, flood detection, genangan, real-time" />
   <meta property="og:title" content="DrainWatch — Pemantauan Drainase Real-Time Bojongsoang & Bandung" />
-  <meta property="og:description" content="Teknologi YOLOv8 Computer Vision + IoT Sensor Real-Time untuk mitigasi banjir di area Bojongsoang dan Bandung sekitarnya" />
+  <meta property="og:description" content="Prototipe YOLOv8, telemetri IoT dan simulasi untuk riset mitigasi banjir di area Bojongsoang dan Bandung sekitarnya" />
   <meta property="og:image" content="assets/drainwatch-logo-full.jpg" />
   <link rel="icon" type="image/png" href="assets/drainwatch-logo.png" />
   <link rel="apple-touch-icon" href="assets/drainwatch-logo.png" />
@@ -42,7 +42,8 @@
       </a>
       <ul class="nav-links">
         <li><a href="#home" class="nav-link active">Beranda</a></li>
-        <li><a href="#dashboard" class="nav-link">Dashboard</a></li>
+        <li><a href="#live-monitor" class="nav-link">Data Lapangan</a></li>
+        <li><a href="#dashboard" class="nav-link">Demo</a></li>
         <li><a href="#detection" class="nav-link">Deteksi YOLO</a></li>
         <li><a href="#iot" class="nav-link">IoT Sensor</a></li>
         <li><a href="#prediction" class="nav-link">Prediksi</a></li>
@@ -61,7 +62,7 @@
     <!-- Alert Panel -->
     <div class="alert-panel" id="alert-panel">
       <div class="alert-panel-header">
-        <h3>Notifikasi Aktif &middot; Bandung Raya</h3>
+        <h3>Contoh Notifikasi · Simulasi</h3>
         <button onclick="document.getElementById('alert-panel').classList.remove('open')">X</button>
       </div>
       <div class="alert-item critical">
@@ -76,7 +77,7 @@
       </div>
       <div class="alert-item info">
         <span class="alert-badge">INFO</span>
-        <p>Prediksi genangan Polder Cieunteung Baleendah dalam 35 menit — probabilitas 78%</p>
+        <p>Contoh skenario genangan di Polder Cieunteung Baleendah (bukan peringatan resmi)</p>
         <small>11 menit lalu</small>
       </div>
     </div>
@@ -91,39 +92,39 @@
     <div class="hero-content">
       <div class="hero-badge">
         <span class="pulse-dot"></span>
-        SISTEM REAL-TIME AKTIF &middot; AREA BOJONGSOANG &amp; BANDUNG RAYA
+        PROTOTIPE RISET · BOJONGSOANG &amp; BANDUNG RAYA
       </div>
       <h1 class="hero-title">
         <span class="title-drain">DRAIN</span><span class="title-watch">WATCH</span>
       </h1>
       <p class="hero-subtitle">Pemantauan Drainase Cerdas Bojongsoang &amp; DAS Citarum</p>
       <p class="hero-desc">
-        Deteksi penyumbatan real-time berbasis <strong>Computer Vision YOLOv8 (Akses Kamera Langsung)</strong>, 
-        jaringan telemetri <strong>IoT Sensor</strong>, integrasi <strong>Data Cuaca &amp; Curah Hujan Real-Time</strong>, 
+        Pemantauan drainase berbasis <strong>Computer Vision, dengan worker YOLOv8 opsional</strong>,
+        jaringan telemetri <strong>IoT Sensor</strong>, integrasi <strong>Data Cuaca &amp; Curah Hujan Real-Time</strong>,
         serta <strong>Pemodelan Prediktif Genangan</strong> untuk ketahanan infrastruktur kawasan Bojongsoang, Dayeuhkolot, Baleendah, dan Bandung sekitarnya.
       </p>
       <div class="hero-stats">
         <div class="stat-chip">
-          <span class="stat-num" data-target="98.7">0</span><span>%</span>
-          <small>Akurasi Deteksi</small>
+          <span class="stat-num" >—</span>
+          <small>Akurasi (belum diuji)</small>
         </div>
         <div class="stat-chip">
-          <span class="stat-num" data-target="47">0</span>
-          <small>Sensor Aktif</small>
+          <span class="stat-num" data-target="15">0</span>
+          <small>Node Simulasi</small>
         </div>
         <div class="stat-chip">
-          <span class="stat-num" data-target="0.3">0</span><span>s</span>
-          <small>Response Time</small>
+          <span class="stat-num" >—</span>
+          <small>Latensi (ukur saat koneksi)</small>
         </div>
         <div class="stat-chip">
-          <span class="stat-num" data-target="12">0</span>
-          <small>Alert Hari Ini</small>
+          <span class="stat-num" >—</span>
+          <small>Alert Lapangan</small>
         </div>
       </div>
       <div class="hero-cta">
-        <a href="#dashboard" class="btn-primary">
+        <a href="#live-monitor" class="btn-primary">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" fill="currentColor"/></svg>
-          Buka Dashboard
+          Hubungkan Data Lapangan
         </a>
         <a href="#detection" class="btn-secondary">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -134,8 +135,8 @@
     <div class="hero-visual">
       <div class="drain-monitor-card">
         <div class="monitor-header">
-          <span class="monitor-title">Live Feed — CAM-01 · Jembatan Citarum Bojongsoang</span>
-          <span class="live-badge">LIVE</span>
+          <span class="monitor-title">Contoh CCTV — CAM-01 · Jembatan Citarum Bojongsoang</span>
+          <span class="live-badge">DEMO</span>
         </div>
         <div class="monitor-screen" id="monitor-screen">
           <div class="yolo-frame">
@@ -188,13 +189,13 @@
               <text x="90" y="56" font-size="7" fill="#00e5ff" font-family="monospace">YOLOv8n x 30fps x 640x480</text>
               <text x="200" y="56" font-size="7" fill="#f59e0b" font-family="monospace">BLOCKAGE DETECTED</text>
               <text x="90" y="232" font-size="7" fill="#64748b" font-family="monospace">CAM-01 x Jembatan Citarum Bojongsoang KM 2.5</text>
-              <text x="270" y="232" font-size="7" fill="#64748b" font-family="monospace">LIVE WIB</text>
+              <text x="270" y="232" font-size="7" fill="#64748b" font-family="monospace">DEMO</text>
             </svg>
           </div>
         </div>
         <div class="monitor-footer">
           <div class="mf-stat danger" id="hero-mf-stat"><span>&#9679;</span> <span id="hero-blockage-txt">Penyumbatan: 89%</span></div>
-          <div class="mf-stat ok"><span>&#9679;</span> AI: Online (30 FPS)</div>
+          <div class="mf-stat ok"><span>&#9679;</span> Ilustrasi CCTV · SIMULASI</div>
           <div class="mf-stat warning"><span>&#9679;</span> Risiko: Kritis (Citarum)</div>
         </div>
       </div>
@@ -205,12 +206,24 @@
     </a>
   </section>
 
+  <!-- Data lapangan dipisahkan dari simulator, tidak pernah diisi angka dummy. -->
+  <section id="live-monitor" class="section dw-live-section">
+    <div class="section-header"><div class="section-tag">DRAINWATCH V3 · DATA LAPANGAN</div><h2>Pusat <span class="gradient-text">Monitoring</span></h2><p>Hubungkan backend DrainWatch untuk membaca sampel MQTT/HTTP yang diterima dan hasil worker CV. Data simulasi di dasbor lama tidak digunakan sebagai data lapangan.</p></div>
+    <div class="dw-notice" role="note"><strong>Prototipe riset, bukan sistem peringatan resmi.</strong> Ambang dan proyeksi belum divalidasi di lapangan. Selalu ikuti informasi BPBD/BMKG setempat; jangan menggunakan layar ini sebagai dasar tunggal keputusan keselamatan.</div>
+    <div class="dw-panel dw-connect"><div><label for="dw-backend-url">Alamat backend (opsional jika server yang sama)</label><input id="dw-backend-url" type="url" placeholder="https://backend.example.org" autocomplete="url" spellcheck="false"><small>HTTPS diperlukan saat dasbor dibuka melalui HTTPS. Gunakan endpoint milik tim yang telah Anda verifikasi.</small></div><div class="dw-connect-actions"><button type="button" id="dw-connect" class="btn-primary">Hubungkan</button><button type="button" id="dw-disconnect" class="btn-secondary" disabled>Putuskan</button></div><p id="dw-connection" role="status" aria-live="polite">Belum terhubung. Tidak ada data lapangan.</p></div>
+    <div class="dw-metrics"><div class="dw-panel"><small>Node terukur (terkini)</small><strong id="dw-live-count">—</strong></div><div class="dw-panel"><small>Node simulasi / sumber tak diketahui</small><strong id="dw-other-count">—</strong></div><div class="dw-panel"><small>Ambang kritis (terukur, terkini)</small><strong id="dw-critical-count">—</strong></div><div class="dw-panel"><small>Koneksi MQTT</small><strong id="dw-mqtt-state">—</strong></div></div>
+    <div class="dw-panel"><div class="dw-panel-heading"><h3>Telemetri yang diterima</h3><div class="dw-controls"><label for="dw-source-filter">Sumber</label><select id="dw-source-filter"><option value="all">Semua</option><option value="live">Terukur</option><option value="simulated">Simulasi</option><option value="unknown">Tidak diketahui</option></select><label for="dw-search">Cari</label><input id="dw-search" type="search" placeholder="ID / lokasi"></div></div><div class="dw-table-wrap"><table class="sensor-table"><thead><tr><th>Node</th><th>Sumber</th><th>Level</th><th>Debit</th><th>Status ambang</th><th>Waktu sampel (WIB)</th><th>Aksi</th></tr></thead><tbody id="dw-live-sensors"><tr><td colspan="7">Belum ada sampel. Hubungkan backend.</td></tr></tbody></table></div></div>
+    <div class="dw-live-grid"><div class="dw-panel"><div class="dw-panel-heading"><h3>Riwayat &amp; tren level air</h3><div class="dw-controls"><label for="dw-horizon">Horizon</label><select id="dw-horizon"><option value="15">15 menit</option><option value="30" selected>30 menit</option><option value="60">60 menit</option></select></div></div><p id="dw-history-label">Pilih satu sensor untuk melihat riwayat.</p><canvas id="dw-history-canvas" width="640" height="250" aria-label="Grafik riwayat dan proyeksi level air" role="img"></canvas><p id="dw-risk-label">Proyeksi belum tersedia.</p><div id="dw-sensor-details" class="dw-sensor-details"></div><button id="dw-csv" class="btn-secondary" disabled>Unduh CSV sampel</button><small class="dw-help">Tren linear transparan dari sampel sebelumnya; bukan model banjir terkalibrasi. Jika sampel kurang atau usang, tidak ada prediksi.</small></div>
+    <div class="dw-panel"><div class="dw-panel-heading"><h3>Worker CV / YOLO</h3><span id="dw-cv-status" class="dw-chip">Belum ada frame</span></div><div class="dw-frame"><img id="dw-cv-frame" hidden alt="Frame terbaru dari worker yang dihubungkan"><span id="dw-cv-empty">Jalankan worker CV dan sambungkan ke backend.</span></div><dl class="dw-sensor-details" id="dw-cv-meta"></dl><small class="dw-help">Model umum mengidentifikasi kandidat objek, bukan kelas drainase terlatih. Cakupan bounding box hanya pendekatan visual, bukan ukuran sumbatan fisik.</small></div></div>
+    <div class="dw-panel"><h3>Informasi cuaca model Open-Meteo</h3><p id="dw-live-weather">Cuaca belum dimuat. Sumber terpisah dari sensor.</p><a class="btn-secondary" href="#weather-hud">Lihat rincian cuaca</a></div>
+  </section>
+
   <!-- SECTION 2 — DASHBOARD -->
   <section id="dashboard" class="section dashboard-section">
     <div class="section-header">
       <div class="section-tag">MONITORING CENTER</div>
-      <h2>Dashboard <span class="gradient-text">Real-Time</span> Bojongsoang &amp; Bandung Raya</h2>
-      <p>Pantau seluruh jaringan drainase DAS Citarum Hilir, Bojongsoang, Dayeuhkolot, Baleendah, dan Bandung sekitarnya secara terpusat dengan data telemetri real-time.</p>
+      <h2>Dashboard <span class="gradient-text">Simulasi</span> Bojongsoang &amp; Bandung Raya</h2>
+      <p>Eksplorasi skenario hujan, pembersihan dan pompa dengan 15 node contoh. Angka sintetis di bagian demo bukan pengukuran atau kondisi lokasi aktual. Cuaca Open-Meteo diberi label tersendiri.</p>
     </div>
 
     <!-- ── REALTIME BOJONGSOANG WEATHER HUD (OPEN-METEO) ── -->
@@ -218,7 +231,7 @@
       <div class="weather-hud-left">
         <div class="weather-badge-live">
           <span class="pulse-green"></span>
-          <span id="weather-status-label">OPEN-METEO LIVE REALTIME</span>
+          <span id="weather-status-label">OPEN-METEO · MENUNGGU DATA</span>
         </div>
         <div class="weather-location-tag">
           <span>📍</span>
@@ -227,7 +240,7 @@
       </div>
       <div class="weather-hud-stats">
         <div class="wh-stat">
-          <span class="wh-label">Curah Hujan Realtime</span>
+          <span class="wh-label">Laju Hujan Model</span>
           <span class="wh-val" id="wh-rain">Memuat...</span>
         </div>
         <div class="wh-stat">
@@ -242,7 +255,7 @@
           <span class="wh-label">Update Terakhir</span>
           <span class="wh-val" id="wh-time" style="color:var(--text-secondary);font-size:12px">Sedang Sinkronisasi...</span>
         </div>
-        <button class="weather-refresh-btn" onclick="fetchRealtimeWeatherData(true)" title="Sinkronkan data realtime dari stasiun meteorologi Bojongsoang">
+        <button class="weather-refresh-btn" onclick="fetchRealtimeWeatherData(true)" title="Ambil data model cuaca Open-Meteo">
           <span>🔄</span> Sinkronkan
         </button>
       </div>
@@ -253,7 +266,7 @@
       <div class="sim-status-group">
         <div class="sim-live-indicator">
           <span class="radar-ping"></span>
-          <span>LIVE TELEMETRY STREAM</span>
+          <span>STREAM SIMULASI · BUKAN DATA LAPANGAN</span>
         </div>
         <div class="sim-clock-display" id="realtime-clock">--:--:-- WIB</div>
       </div>
@@ -275,7 +288,7 @@
             <span>🚜</span> Pembersihan Sedimen
           </button>
           <button class="scenario-btn" id="btn-scenario-pump" onclick="toggleAutoPump()">
-            <span>🚰</span> <span id="pump-btn-text">Pompa Otomatis: SIAGA</span>
+            <span>🚰</span> <span id="pump-btn-text">Pompa Simulasi: SIAGA</span>
           </button>
           <button class="scenario-btn sound-toggle" id="btn-sound-toggle" onclick="toggleAudioAlerts()">
             <span id="sound-icon">🔔</span> <span id="sound-label">Audio On</span>
@@ -290,8 +303,8 @@
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </div>
         <div class="ov-data">
-          <div class="ov-num" id="ov1">47</div>
-          <div class="ov-label">Sensor Aktif</div>
+          <div class="ov-num" id="ov1">15</div>
+          <div class="ov-label">Node Simulasi</div>
         </div>
         <div class="ov-change up">Bojongsoang &amp; Bandung</div>
       </div>
@@ -311,26 +324,26 @@
         </div>
         <div class="ov-data">
           <div class="ov-num warning-text" id="ov3">74%</div>
-          <div class="ov-label">Prob. Genangan</div>
+          <div class="ov-label">Indeks skenario (contoh)</div>
         </div>
-        <div class="ov-change">Zona B (Baleendah) — 35 mnt</div>
+        <div class="ov-change">Bukan probabilitas banjir</div>
       </div>
       <div class="overview-card glow-green">
         <div class="ov-icon green">
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </div>
         <div class="ov-data">
-          <div class="ov-num ok-text" id="ov4">98.7%</div>
-          <div class="ov-label">Akurasi AI</div>
+          <div class="ov-num ok-text" id="ov4">—</div>
+          <div class="ov-label">Akurasi (belum diuji)</div>
         </div>
-        <div class="ov-change up">YOLOv8 Active</div>
+        <div class="ov-change up">Butuh dataset terlabel</div>
       </div>
     </div>
 
     <div class="charts-grid">
       <div class="chart-card">
         <div class="chart-header">
-          <h3>Level Air Real-Time</h3>
+          <h3>Level Air · Simulasi</h3>
           <div class="chart-legend">
             <span><i class="dot cyan"></i>Zona A</span>
             <span><i class="dot yellow"></i>Zona B</span>
@@ -360,7 +373,7 @@
 
     <div class="sensor-table-card">
       <div class="table-header">
-        <h3>Status Sensor Aktif</h3>
+        <h3>Status Node Simulasi</h3>
         <div class="table-controls">
           <input type="text" placeholder="Cari sensor..." class="search-input" id="sensorSearch" />
           <select class="filter-select" id="statusFilter">
@@ -394,7 +407,7 @@
       <div class="terminal-header">
         <div class="terminal-title">
           <span class="terminal-title-dot"></span>
-          <span>LIVE TELEMETRY &amp; AI INFERENCE AUDIT STREAM</span>
+          <span>LOG SKENARIO SIMULASI</span>
         </div>
         <div class="terminal-actions">
           <button class="terminal-btn" onclick="clearEventLogs()">Bersihkan</button>
@@ -411,13 +424,13 @@
   <section id="detection" class="section detection-section">
     <div class="section-header">
       <div class="section-tag">COMPUTER VISION</div>
-      <h2>Deteksi <span class="gradient-text">YOLO</span> Real-Time</h2>
-      <p>Model YOLOv8 terlatih khusus untuk mendeteksi jenis penyumbatan drainase dengan presisi tinggi</p>
+      <h2>Computer Vision <span class="gradient-text">Lokal &amp; Worker</span></h2>
+      <p>Uji citra lokal dengan Sobel, gerak dan detektor COCO opsional; CCTV dan bounding box bawaan hanya demo. Worker YOLO menerima model umum atau model kustom terlatih melalui backend.</p>
     </div>
 
     <div class="detection-grid">
       <div class="camera-feeds">
-        <h3 class="feeds-title">Kanal CCTV Bojongsoang &amp; Bandung</h3>
+        <h3 class="feeds-title">Kanal CCTV contoh · simulasi</h3>
         <div class="feeds-grid">
           <div class="feed-card active" id="feed-1" onclick="selectFeed(1)">
             <div class="feed-screen"><div class="feed-visual cam1"></div></div>
@@ -448,27 +461,27 @@
             <span id="active-cam-label">CAM-01 x Jembatan Citarum Bojongsoang KM 2.5</span>
             <div class="detection-controls">
               <span class="camera-active-tag" id="camera-active-indicator">CCTV SIMULASI</span>
-              <span class="live-badge pulse">LIVE INFERENCE</span>
+              <span class="live-badge pulse">VISUAL ANALYSIS</span>
             </div>
           </div>
           <div class="yolo-feed-wrapper" id="yolo-feed-wrapper">
             <video id="webcam-video" autoplay playsinline muted></video>
             <canvas id="yolo-live-canvas"></canvas>
-            
+
             <!-- Camera Help/Permission Overlay -->
             <div id="cam-error-overlay" class="cam-error-overlay hidden">
               <div class="cam-error-icon">📷</div>
               <div class="cam-error-title">Akses Kamera Diperlukan</div>
-              <div class="cam-error-desc">Klik tombol "Izinkan" pada pop-up izin browser Anda untuk menghubungkan kamera perangkat langsung ke model inferensi Computer Vision DrainWatch.</div>
+              <div class="cam-error-desc">Klik tombol "Izinkan" pada pop-up izin browser Anda untuk menganalisis citra pada perangkat. Tidak ada model drainase khusus yang dimuat otomatis.</div>
               <button class="btn-primary" onclick="toggleWebcam()">Minta Ulang Izin Kamera</button>
             </div>
 
             <div class="yolo-hud-overlay">
               <div class="hud-telemetry">
-                <span><span class="hud-tag">FPS:</span> <span class="hud-val" id="yolo-fps">30.1</span></span>
-                <span><span class="hud-tag">LATENCY:</span> <span class="hud-val" id="yolo-latency">15.4ms</span></span>
-                <span><span class="hud-tag">OBJEK:</span> <span class="hud-val" id="yolo-obj-count">4</span></span>
-                <span><span class="hud-tag">MODE:</span> <span class="hud-val" id="yolo-active-mode" style="color:var(--cyan)">YOLO AI</span></span>
+                <span><span class="hud-tag">FPS:</span> <span class="hud-val" id="yolo-fps">—</span></span>
+                <span><span class="hud-tag">LATENCY:</span> <span class="hud-val" id="yolo-latency">—</span></span>
+                <span><span class="hud-tag">OBJEK:</span> <span class="hud-val" id="yolo-obj-count">—</span></span>
+                <span><span class="hud-tag">MODE:</span> <span class="hud-val" id="yolo-active-mode" style="color:var(--cyan)">DEMO BOX</span></span>
               </div>
               <div class="hud-status-badge" id="hud-cam-status">BLOCKAGE DETECTED</div>
             </div>
@@ -490,13 +503,14 @@
                 <span>📸</span> <span>Snapshot AI</span>
               </button>
 
-              <label class="yolo-tool-btn" style="cursor:pointer" title="Uji deteksi pada file foto atau video Anda">
-                <span>📁</span> <span>Upload Media</span>
+              <label class="yolo-tool-btn" style="cursor:pointer" title="Analisis lokal foto atau video Anda; file tidak diunggah ke server">
+                <span>📁</span> <span>Buka Media Lokal</span>
                 <input type="file" id="media-upload-input" accept="image/*,video/*" style="display:none" onchange="handleMediaUpload(event)">
               </label>
 
+              <button type="button" id="dw-browser-ai" class="yolo-tool-btn">Aktifkan AI Objek (COCO)</button><span id="dw-browser-ai-status" role="status" aria-live="polite">Deteksi lokal opsional · model umum, bukan YOLO drainase</span>
               <div class="cv-modes-group">
-                <button class="cv-mode-btn active" data-mode="yolo" onclick="setCvVisualMode('yolo', this)">YOLO AI</button>
+                <button class="cv-mode-btn active" data-mode="yolo" onclick="setCvVisualMode('yolo', this)">Objek / Demo</button>
                 <button class="cv-mode-btn" data-mode="edge" onclick="setCvVisualMode('edge', this)">Sobel Edge</button>
                 <button class="cv-mode-btn" data-mode="heatmap" onclick="setCvVisualMode('heatmap', this)">Heatmap</button>
                 <button class="cv-mode-btn" data-mode="waterline" onclick="setCvVisualMode('waterline', this)">Waterline Grid</button>
@@ -558,19 +572,19 @@
       </div>
 
       <div class="model-info-panel">
-        <h3>Model YOLO Info</h3>
+        <h3>Model dan Validasi</h3>
         <div class="model-stats">
-          <div class="ms-item"><span class="ms-label">Model</span><span class="ms-val accent-text">YOLOv8n-DrainNet</span></div>
-          <div class="ms-item"><span class="ms-label">Dataset</span><span class="ms-val">12,450 gambar</span></div>
-          <div class="ms-item"><span class="ms-label">Kelas Deteksi</span><span class="ms-val">8 kelas</span></div>
-          <div class="ms-item"><span class="ms-label">mAP@50</span><span class="ms-val ok-text">0.947</span></div>
-          <div class="ms-item"><span class="ms-label">Precision</span><span class="ms-val ok-text">0.923</span></div>
-          <div class="ms-item"><span class="ms-label">Recall</span><span class="ms-val ok-text">0.918</span></div>
-          <div class="ms-item"><span class="ms-label">FPS</span><span class="ms-val">30 fps</span></div>
-          <div class="ms-item"><span class="ms-label">Hardware</span><span class="ms-val">NVIDIA Jetson</span></div>
+          <div class="ms-item"><span class="ms-label">Model</span><span class="ms-val accent-text">YOLOv8 (worker opsional)</span></div>
+          <div class="ms-item"><span class="ms-label">Dataset</span><span class="ms-val">Belum ada dataset terukur</span></div>
+          <div class="ms-item"><span class="ms-label">Kelas Deteksi</span><span class="ms-val">Model umum / kustom</span></div>
+          <div class="ms-item"><span class="ms-label">mAP@50</span><span class="ms-val ok-text">Belum diuji</span></div>
+          <div class="ms-item"><span class="ms-label">Precision</span><span class="ms-val ok-text">Belum diuji</span></div>
+          <div class="ms-item"><span class="ms-label">Recall</span><span class="ms-val ok-text">Belum diuji</span></div>
+          <div class="ms-item"><span class="ms-label">FPS</span><span class="ms-val">Tergantung perangkat</span></div>
+          <div class="ms-item"><span class="ms-label">Hardware</span><span class="ms-val">CPU / GPU (opsional)</span></div>
         </div>
         <div class="class-list">
-          <h4>Kelas Deteksi</h4>
+          <h4>Label target riset · belum tervalidasi</h4>
           <div class="class-items">
             <span class="class-tag c-red">Penyumbatan Parah</span>
             <span class="class-tag c-orange">Penyumbatan Sedang</span>
@@ -583,7 +597,7 @@
           </div>
         </div>
         <div class="confusion-matrix-mini">
-          <h4>Performa Model</h4>
+          <h4>Performa Model · Belum Diuji</h4>
           <canvas id="perfChart" width="240" height="160"></canvas>
         </div>
       </div>
@@ -595,7 +609,7 @@
     <div class="section-header">
       <div class="section-tag">JARINGAN IoT</div>
       <h2>Sensor <span class="gradient-text">IoT</span> Terintegrasi</h2>
-      <p>Jaringan sensor pintar yang mengukur level air, debit aliran, kualitas air, dan parameter lingkungan secara real-time</p>
+      <p>Ilustrasi topologi jaringan, kartu sensor simulasi, dan parameter kandidat. Sensor terukur tersedia terpisah pada Data Lapangan.</p>
     </div>
     <div class="iot-grid">
       <div class="iot-network-card">
@@ -678,11 +692,11 @@
       <div class="sensor-details">
         <div class="sensor-active-banner">
           <span>📡 Sensor Terpilih: <strong id="active-sensor-name" style="color:var(--cyan)">S-01 · Jembatan Citarum Bojongsoang</strong></span>
-          <span style="font-size:11px;color:var(--text-muted)" id="active-sensor-last-pkt">Paket LoRaWAN: Real-Time</span>
+          <span style="font-size:11px;color:var(--text-muted)" id="active-sensor-last-pkt">Paket contoh · simulasi</span>
         </div>
         <div class="sensor-detail-card" id="card-temp"><div class="sd-icon">🌡️</div><div class="sd-content"><div class="sd-title">Suhu Air</div><div class="sd-value" id="val-temp">28.4°C</div><div class="sd-gauge"><div class="sd-fill" id="gauge-temp" style="width:57%"></div></div><div class="sd-sub">Normal: 20-35°C</div></div></div>
         <div class="sensor-detail-card" id="card-ph"><div class="sd-icon">💧</div><div class="sd-content"><div class="sd-title">pH Air</div><div class="sd-value" id="val-ph">6.8</div><div class="sd-gauge"><div class="sd-fill" id="gauge-ph" style="width:68%;background:linear-gradient(to right,#22c55e,#86efac)"></div></div><div class="sd-sub">Normal: 6.5-8.5</div></div></div>
-        <div class="sensor-detail-card critical-sd" id="card-level"><div class="sd-icon">📊</div><div class="sd-content"><div class="sd-title">Level Air (Ultrasonik)</div><div class="sd-value warning-text" id="val-level">87 cm</div><div class="sd-gauge"><div class="sd-fill" id="gauge-level" style="width:87%;background:linear-gradient(to right,#ef4444,#fca5a5)"></div></div><div class="sd-sub">Batas Kritis: 90 cm</div></div></div>
+        <div class="sensor-detail-card critical-sd" id="card-level"><div class="sd-icon">📊</div><div class="sd-content"><div class="sd-title">Level Air (Ultrasonik)</div><div class="sd-value warning-text" id="val-level">87 cm</div><div class="sd-gauge"><div class="sd-fill" id="gauge-level" style="width:87%;background:linear-gradient(to right,#ef4444,#fca5a5)"></div></div><div class="sd-sub">Ambang prototipe: 80 cm</div></div></div>
         <div class="sensor-detail-card" id="card-flow"><div class="sd-icon">🌊</div><div class="sd-content"><div class="sd-title">Debit Aliran</div><div class="sd-value" id="val-flow">2.3 m3/h</div><div class="sd-gauge"><div class="sd-fill" id="gauge-flow" style="width:30%;background:linear-gradient(to right,#0ea5e9,#7dd3fc)"></div></div><div class="sd-sub">Kapasitas: 8 m3/h</div></div></div>
         <div class="sensor-detail-card" id="card-turb"><div class="sd-icon">🔬</div><div class="sd-content"><div class="sd-title">Turbiditas</div><div class="sd-value" id="val-turb">145 NTU</div><div class="sd-gauge"><div class="sd-fill" id="gauge-turb" style="width:58%;background:linear-gradient(to right,#f59e0b,#fde68a)"></div></div><div class="sd-sub">Batas: 250 NTU</div></div></div>
         <div class="sensor-detail-card" id="card-rain"><div class="sd-icon">🌧️</div><div class="sd-content"><div class="sd-title">Curah Hujan</div><div class="sd-value" id="val-rain">32 mm/h</div><div class="sd-gauge"><div class="sd-fill" id="gauge-rain" style="width:64%;background:linear-gradient(to right,#818cf8,#c4b5fd)"></div></div><div class="sd-sub">Tinggi: >50 mm/h</div></div></div>
@@ -695,12 +709,12 @@
     <div class="section-header">
       <div class="section-tag">PEMODELAN PREDIKTIF</div>
       <h2>Prediksi <span class="gradient-text">Risiko</span> Genangan</h2>
-      <p>Model machine learning LSTM + ensemble menganalisis data historis dan real-time untuk memprediksi potensi banjir 72 jam ke depan</p>
+      <p>Bagian ini menyajikan contoh skenario sintetis 24–72 jam. Proyeksi tren dari sampel yang benar-benar diterima tersedia di Data Lapangan; bukan prakiraan banjir resmi.</p>
     </div>
     <div class="prediction-layout">
       <div class="prediction-main-card">
         <div class="pred-header">
-          <h3>Prediksi 72 Jam ke Depan</h3>
+          <h3>Skenario level air · simulasi</h3>
           <div class="pred-controls">
             <button class="pred-btn active" onclick="setPredWindow(24)">24 Jam</button>
             <button class="pred-btn" onclick="setPredWindow(48)">48 Jam</button>
@@ -709,31 +723,31 @@
         </div>
         <canvas id="predictionChart" width="700" height="260"></canvas>
         <div class="pred-legend">
-          <span><i class="dot cyan"></i>Prediksi Level Air</span>
+          <span><i class="dot cyan"></i>Proyeksi skenario</span>
           <span><i class="dot red"></i>Ambang Bahaya</span>
-          <span><i class="dot purple"></i>Konfiden. 95%</span>
+          <span><i class="dot purple"></i>Rentang ilustrasi</span>
         </div>
       </div>
 
       <div class="risk-cards">
-        <h3>Tingkat Risiko per Zona Bandung Raya</h3>
+        <h3>Contoh Risiko per Zona · simulasi</h3>
         <div class="risk-card r-critical">
           <div class="risk-zone">Zona A — DAS Citarum Bojongsoang &amp; Dayeuhkolot</div>
           <div class="risk-level">KRITIS</div>
           <div class="risk-prob"><div class="risk-bar"><div class="risk-fill" style="width:89%"></div></div><span>89%</span></div>
-          <div class="risk-time">Est. luapan: ~20 mnt</div>
+          <div class="risk-time">Ilustrasi waktu: ~20 mnt</div>
         </div>
         <div class="risk-card r-high">
           <div class="risk-zone">Zona B — Cekungan Cieunteung &amp; Andir Baleendah</div>
           <div class="risk-level high">TINGGI</div>
           <div class="risk-prob"><div class="risk-bar"><div class="risk-fill" style="width:74%;background:linear-gradient(to right,#f59e0b,#fbbf24)"></div></div><span>74%</span></div>
-          <div class="risk-time">Est. luapan: ~35 mnt</div>
+          <div class="risk-time">Ilustrasi waktu: ~35 mnt</div>
         </div>
         <div class="risk-card r-medium">
           <div class="risk-zone">Zona C — Kawasan Sukabirus &amp; Buahbatu</div>
           <div class="risk-level medium">SEDANG</div>
           <div class="risk-prob"><div class="risk-bar"><div class="risk-fill" style="width:42%;background:linear-gradient(to right,#eab308,#facc15)"></div></div><span>42%</span></div>
-          <div class="risk-time">Est. luapan: ~2 jam</div>
+          <div class="risk-time">Ilustrasi waktu: ~2 jam</div>
         </div>
         <div class="risk-card r-low">
           <div class="risk-zone">Zona D — Kolam Retensi Gedebage &amp; Sapan</div>
@@ -746,16 +760,16 @@
       <div class="model-tech-card">
         <h3>Teknologi Prediksi</h3>
         <div class="tech-stack">
-          <div class="tech-item"><div class="tech-icon">&#129504;</div><div class="tech-content"><div class="tech-name">LSTM Neural Network</div><div class="tech-desc">Analisis temporal series data sensor untuk prediksi level air</div></div></div>
-          <div class="tech-item"><div class="tech-icon">&#127794;</div><div class="tech-content"><div class="tech-name">Random Forest Ensemble</div><div class="tech-desc">Klasifikasi risiko multi-variabel dari data cuaca, topografi &amp; historis</div></div></div>
-          <div class="tech-item"><div class="tech-icon">&#127760;</div><div class="tech-content"><div class="tech-name">Hydrological Model</div><div class="tech-desc">Simulasi aliran air berbasis DEM dan data curah hujan BMKG</div></div></div>
-          <div class="tech-item"><div class="tech-icon">&#9889;</div><div class="tech-content"><div class="tech-name">Real-time Inference</div><div class="tech-desc">Update prediksi setiap 5 menit dengan data sensor terbaru</div></div></div>
+          <div class="tech-item"><div class="tech-icon">&#129504;</div><div class="tech-content"><div class="tech-name">Tren linear (backend)</div><div class="tech-desc">Proyeksi sampel level air dengan pemeriksaan usia data</div></div></div>
+          <div class="tech-item"><div class="tech-icon">&#127794;</div><div class="tech-content"><div class="tech-name">Model klasifikasi lanjutan (rencana)</div><div class="tech-desc">Perlu dataset historis dan validasi sebelum implementasi</div></div></div>
+          <div class="tech-item"><div class="tech-icon">&#127760;</div><div class="tech-content"><div class="tech-name">Pemodelan hidrologi (rencana)</div><div class="tech-desc">Memerlukan survei DEM dan kalibrasi DAS</div></div></div>
+          <div class="tech-item"><div class="tech-icon">&#9889;</div><div class="tech-content"><div class="tech-name">Real-time Inference</div><div class="tech-desc">Pembaruan data saat sampel diterima</div></div></div>
         </div>
         <div class="model-accuracy">
-          <div class="ma-item"><span>RMSE</span><span class="ok-text">3.2 cm</span></div>
-          <div class="ma-item"><span>MAE</span><span class="ok-text">2.1 cm</span></div>
-          <div class="ma-item"><span>R2</span><span class="ok-text">0.964</span></div>
-          <div class="ma-item"><span>Lead Time</span><span class="ok-text">72 jam</span></div>
+          <div class="ma-item"><span>RMSE</span><span class="ok-text">Belum diuji</span></div>
+          <div class="ma-item"><span>MAE</span><span class="ok-text">Belum diuji</span></div>
+          <div class="ma-item"><span>R2</span><span class="ok-text">Belum diuji</span></div>
+          <div class="ma-item"><span>Lead Time</span><span class="ok-text">Belum tervalidasi</span></div>
         </div>
       </div>
     </div>
@@ -766,7 +780,7 @@
     <div class="section-header">
       <div class="section-tag">PETA RISIKO</div>
       <h2>Peta <span class="gradient-text">Risiko</span> Genangan Kota</h2>
-      <p>Visualisasi spasial zona risiko banjir dan posisi sensor aktif secara real-time</p>
+      <p>Peta skematis lokasi contoh, bukan peta risiko aktual atau peta navigasi/evakuasi.</p>
     </div>
     <div class="map-layout">
       <div class="map-card">
@@ -807,7 +821,7 @@
             <path d="M 0 240 Q 180 210 260 260 T 450 210 T 700 250" fill="none" stroke="#00e5ff" stroke-width="4" stroke-linecap="round" opacity="0.8">
               <animate attributeName="stroke-dashoffset" values="100;0" dur="4s" repeatCount="indefinite"/>
             </path>
-            
+
             <!-- Road Networks in Bojongsoang & Bandung Selatan -->
             <g stroke="#1e3a5f" stroke-width="7" stroke-linecap="round">
               <!-- Jl. Terusan Buahbatu ke Bojongsoang (Utara-Selatan) -->
@@ -899,7 +913,7 @@
         </div>
       </div>
       <div class="map-stats-panel">
-        <h3>Statistik Zona Bandung</h3>
+        <h3>Statistik Zona Demo</h3>
         <div class="zone-stats">
           <div class="zone-stat-item critical-zone">
             <div class="zone-dot"></div>
@@ -934,13 +948,7 @@
             </div>
           </div>
         </div>
-        <div class="emergency-contacts">
-          <h4>Kontak Siaga Bencana Bandung</h4>
-          <div class="ec-item"><span>BPBD Kab. Bandung</span><span class="ec-num">(022) 8587-2525</span></div>
-          <div class="ec-item"><span>BBWS Citarum</span><span class="ec-num">(022) 7562-040</span></div>
-          <div class="ec-item"><span>Posko Dayeuhkolot</span><span class="ec-num">(022) 589-1119</span></div>
-          <div class="ec-item"><span>Call Center Darurat</span><span class="ec-num">112</span></div>
-        </div>
+        <div class="emergency-contacts"><h4>Informasi bencana resmi</h4><p>Untuk kondisi aktual, gunakan informasi resmi BPBD setempat dan BMKG. Nomor kontak contoh tidak ditampilkan karena belum diverifikasi.</p><a href="https://www.bmkg.go.id/" target="_blank" rel="noopener noreferrer">BMKG resmi</a></div>
       </div>
     </div>
   </section>
@@ -958,7 +966,7 @@
           <img src="assets/drainwatch-logo-full.jpg" alt="DrainWatch — Urban Water Intelligence" />
         </div>
         <h3>Misi Proyek</h3>
-        <p>DrainWatch adalah sistem pemantauan drainase cerdas generasi berikutnya yang mengintegrasikan tiga teknologi inti — <strong>Computer Vision berbasis YOLO</strong>, jaringan <strong>IoT sensor</strong>, dan <strong>model prediktif AI</strong> — untuk mendeteksi, menganalisis, dan memprediksi risiko penyumbatan drainase secara real-time.</p>
+        <p>DrainWatch adalah sistem pemantauan drainase cerdas generasi berikutnya yang mengintegrasikan tiga teknologi inti — <strong>Computer Vision berbasis YOLO</strong>, jaringan <strong>IoT sensor</strong>, dan <strong>analisis tren transparan</strong> — untuk membantu eksplorasi kondisi drainase. Validasi lapangan dan pelatihan model khusus masih diperlukan.</p>
         <p>Sistem ini dirancang untuk mendukung ketahanan infrastruktur perkotaan dalam menghadapi tantangan perubahan iklim dan urbanisasi yang semakin intensif.</p>
         <div class="about-tags">
           <span class="about-tag">Smart City</span>
@@ -966,7 +974,7 @@
           <span class="about-tag">IoT</span>
           <span class="about-tag">AI/ML</span>
           <span class="about-tag">YOLO</span>
-          <span class="about-tag">LSTM</span>
+          <span class="about-tag">Tren linear</span>
           <span class="about-tag">Edge Computing</span>
           <span class="about-tag">Urban Resilience</span>
         </div>
@@ -979,21 +987,21 @@
             <div class="layer-items">
               <div class="layer-item"><span class="li-icon">&#128247;</span><div><b>CCTV IP Camera</b><small>4K, IR Night Vision</small></div></div>
               <div class="layer-item"><span class="li-icon">&#128225;</span><div><b>IoT Sensor Node</b><small>Ultrasonic, pH, Turbidity</small></div></div>
-              <div class="layer-item"><span class="li-icon">&#127783;</span><div><b>Rain Gauge</b><small>BMKG Integration</small></div></div>
+              <div class="layer-item"><span class="li-icon">&#127783;</span><div><b>Rain Gauge</b><small>Open-Meteo model cuaca</small></div></div>
             </div>
           </div>
           <div class="tech-layer">
             <div class="layer-label">Pemrosesan Edge</div>
             <div class="layer-items">
-              <div class="layer-item"><span class="li-icon">&#9881;</span><div><b>NVIDIA Jetson Orin</b><small>YOLOv8 inference 30fps</small></div></div>
+              <div class="layer-item"><span class="li-icon">&#9881;</span><div><b>NVIDIA Jetson Orin</b><small>YOLOv8 worker opsional</small></div></div>
               <div class="layer-item"><span class="li-icon">&#128279;</span><div><b>LoRaWAN Gateway</b><small>MQTT Protocol</small></div></div>
             </div>
           </div>
           <div class="tech-layer">
             <div class="layer-label">Platform Cloud</div>
             <div class="layer-items">
-              <div class="layer-item"><span class="li-icon">&#9729;</span><div><b>Cloud Server</b><small>Docker, Kubernetes</small></div></div>
-              <div class="layer-item"><span class="li-icon">&#128451;</span><div><b>InfluxDB + TimescaleDB</b><small>Time-series data storage</small></div></div>
+              <div class="layer-item"><span class="li-icon">&#9729;</span><div><b>Cloud Server</b><small>Docker + FastAPI</small></div></div>
+              <div class="layer-item"><span class="li-icon">&#128451;</span><div><b>SQLite (riwayat)</b><small>Time-series data storage</small></div></div>
               <div class="layer-item"><span class="li-icon">&#129504;</span><div><b>ML Pipeline</b><small>Python, TensorFlow, PyTorch</small></div></div>
             </div>
           </div>
@@ -1001,19 +1009,19 @@
             <div class="layer-label">Aplikasi</div>
             <div class="layer-items">
               <div class="layer-item"><span class="li-icon">&#127760;</span><div><b>Web Dashboard</b><small>Real-time monitoring</small></div></div>
-              <div class="layer-item"><span class="li-icon">&#128241;</span><div><b>Mobile App</b><small>Android &amp; iOS alert</small></div></div>
-              <div class="layer-item"><span class="li-icon">&#128680;</span><div><b>Early Warning System</b><small>SMS, Telegram, WhatsApp</small></div></div>
+              <div class="layer-item"><span class="li-icon">&#128241;</span><div><b>Mobile App</b><small>Web responsif · aplikasi native direncanakan</small></div></div>
+              <div class="layer-item"><span class="li-icon">&#128680;</span><div><b>Early Warning System</b><small>Notifikasi prototipe di dasbor</small></div></div>
             </div>
           </div>
         </div>
       </div>
       <div class="impact-card">
-        <h3>Dampak &amp; Capaian</h3>
+        <h3>Target Penelitian · Belum Tervalidasi</h3>
         <div class="impact-grid">
-          <div class="impact-item"><div class="impact-num" data-target="98.7">0</div><div class="impact-unit">%</div><div class="impact-label">Akurasi deteksi penyumbatan</div></div>
-          <div class="impact-item"><div class="impact-num" data-target="72">0</div><div class="impact-unit">jam</div><div class="impact-label">Lead time prediksi banjir</div></div>
-          <div class="impact-item"><div class="impact-num" data-target="85">0</div><div class="impact-unit">%</div><div class="impact-label">Pengurangan dampak banjir</div></div>
-          <div class="impact-item"><div class="impact-num" data-target="47">0</div><div class="impact-unit">titik</div><div class="impact-label">Sensor aktif terpasang</div></div>
+          <div class="impact-item"><div class="impact-num" >—</div><div class="impact-unit">%</div><div class="impact-label">Akurasi deteksi penyumbatan</div></div>
+          <div class="impact-item"><div class="impact-num" >—</div><div class="impact-unit">jam</div><div class="impact-label">Lead time prediksi banjir</div></div>
+          <div class="impact-item"><div class="impact-num" >—</div><div class="impact-unit">%</div><div class="impact-label">Pengurangan dampak banjir</div></div>
+          <div class="impact-item"><div class="impact-num" data-target="15">0</div><div class="impact-unit">titik</div><div class="impact-label">Node demo (bukan terpasang)</div></div>
         </div>
       </div>
     </div>
@@ -1097,6 +1105,8 @@
   <!-- ── LIVE TOAST NOTIFICATION CONTAINER ── -->
   <div id="live-toast-container"></div>
 
+  <script src="js/browser-cv.js"></script>
   <script src="js/main.js"></script>
+  <script type="module" src="js/live-monitor.js"></script>
 </body>
 </html>
