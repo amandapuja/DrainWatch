@@ -3,7 +3,7 @@ title DrainWatch — IoT Sensor Telemetry Simulator
 echo ========================================================
 echo   DRAINWATCH — IoT SENSOR TELEMETRY SIMULATOR
 echo ========================================================
-echo Mengirimkan data sensor live secara dinamis ke Backend...
+echo Mengirimkan data SIMULASI berlabel untuk menguji Backend...
 echo ========================================================
 
 cd /d "%~dp0"

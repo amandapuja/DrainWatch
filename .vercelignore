@@ -11,3 +11,5 @@ simulator_iot.py
 .git
 .vscode/
 .idea/
+tests/
+README.md

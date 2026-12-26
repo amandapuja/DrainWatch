@@ -1,14 +1,15 @@
 // Vercel Serverless Function: /api/sensors
-// Mengembalikan data telemetri sensor real-time area Bojongsoang & Bandung sekitarnya
+// Dataset demonstrasi statis; tidak terhubung ke sensor fisik.
 
 export default function handler(req, res) {
-  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method && req.method !== 'GET') {
+    res.setHeader('Allow', 'GET');
+    return res.status(405).json({ status: 'error', message: 'Metode tidak didukung.' });
+  }
+  const timeStr = 'Demo — bukan pengukuran';
 
-  const now = new Date();
-  const timeStr = now.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB';
-
-  // Sensor telemetri di area Bojongsoang, Dayeuhkolot, Baleendah, Bandung Raya
+  // Contoh lokasi dan nilai simulasi untuk antarmuka demo
   const sensors = [
     { id: 'S-01', location: 'Jembatan Citarum Bojongsoang (KM 2.5)', zone: 'Zona A', level: 87.2, flow: 2.3, blockage: 89, status: 'critical', temp: 28.4, ph: 6.8, turb: 145, time: timeStr },
     { id: 'S-02', location: 'Drainase Sukabirus - Telkom University', zone: 'Zona C', level: 62.4, flow: 4.1, blockage: 47, status: 'warning', temp: 27.9, ph: 7.1, turb: 92, time: timeStr },
@@ -25,7 +26,7 @@ export default function handler(req, res) {
     { id: 'S-13', location: 'Saluran Pembuang Cijagra Bojongsoang', zone: 'Zona A', level: 81.0, flow: 2.1, blockage: 79, status: 'critical', temp: 28.9, ph: 6.7, turb: 155, time: timeStr },
     { id: 'S-14', location: 'Tanggul Citarum Cisirung Dayeuhkolot', zone: 'Zona A', level: 64.8, flow: 3.8, blockage: 51, status: 'warning', temp: 28.0, ph: 6.9, turb: 98, time: timeStr },
     { id: 'S-15', location: 'Saluran Buangan Kopo - Citarum Hilir', zone: 'Zona B', level: 26.3, flow: 7.1, blockage: 9, status: 'normal', temp: 26.7, ph: 7.3, turb: 36, time: timeStr }
-  ];
+  ].map(sensor => ({ ...sensor, source: 'simulated', timestamp: null }));
 
   const summary = {
     total_sensors: sensors.length,
@@ -39,7 +40,11 @@ export default function handler(req, res) {
   return res.status(200).json({
     status: 'success',
     area: 'Bojongsoang, Dayeuhkolot, Baleendah, dan Sekitar Bandung Raya',
-    timestamp: now.toISOString(),
+    source: 'simulated',
+    data_mode: 'demo',
+    timestamp: null,
+    generated_at: new Date().toISOString(),
+    disclaimer: 'Contoh data statis, bukan kondisi drainase aktual. Jangan digunakan untuk keputusan darurat.',
     summary,
     sensors
   });

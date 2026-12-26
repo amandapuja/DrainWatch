@@ -33,10 +33,10 @@ const DW_STATE = {
   currentFps: 30.1,
   currentLatency: 15.2,
   liveWeather: {
-    rain_mm_h: 0.0,
-    temp_c: 28.0,
-    humid_pct: 75,
-    pressure_hpa: 940,
+    rain_mm_h: null,
+    temp_c: null,
+    humid_pct: null,
+    pressure_hpa: null,
     lastUpdate: 'Menghubungkan...',
     forecastRain: []
   }
@@ -170,6 +170,7 @@ function initAll() {
 
   // Real-time YOLO canvas engine
   initYoloLiveCanvas();
+  updateSensorDetailCards();
 
   // Seed Event Log stream
   seedInitialEventLogs();
@@ -177,7 +178,7 @@ function initAll() {
   // Launch dynamic real-time telemetry loop
   startRealtimeSimulation();
 
-  console.log('%c[DrainWatch] Real-time AI Vision & Telemetry Engine Online (Bojongsoang & Bandung Raya)', 'color:#00e5ff;font-weight:bold;font-size:14px');
+  console.log('%c[DrainWatch] Prototype demo and independent weather interface ready (Bojongsoang & Bandung Raya)', 'color:#00e5ff;font-weight:bold;font-size:14px');
 }
 
 // ──────────────────────────────────────────────
@@ -411,20 +412,11 @@ function updateClock() {
 //  LIVE EVENT LOG TERMINAL
 // ──────────────────────────────────────────────
 function seedInitialEventLogs() {
-  const feed = document.getElementById('eventLogFeed');
-  if (!feed) return;
-  feed.innerHTML = '';
-
-  const initialLogs = [
-    { badge: 'YOLO', cls: 'badge-yolo', text: 'Model <strong>YOLOv8n-DrainNet</strong> dimuat (Canvas WebRTC & Vision Pipeline 30 FPS)' },
-    { badge: 'METEO', cls: 'badge-iot', text: 'Stasiun Cuaca Real-Time Bojongsoang (Open-Meteo) terhubung [-6.9745, 107.6303]' },
-    { badge: 'WARN', cls: 'badge-warn', text: 'Sensor S-02 (Sukabirus Telkom Univ): Level air meningkat 15 cm/jam' },
-    { badge: 'CRIT', cls: 'badge-crit', text: 'Deteksi CAM-01: Penyumbatan 89% terdeteksi di Jembatan Citarum Bojongsoang KM 2.5' },
-  ];
-
-  initialLogs.forEach(log => {
-    addEventLog(log.badge, log.cls, log.text, false);
-  });
+  const feed = document.getElementById('eventLogFeed'); if (!feed) return;
+  feed.replaceChildren();
+  addEventLog('DEMO', 'badge-iot', 'Skenario sintetis dimulai. Tidak ada pengukuran sensor lapangan pada dasbor ini.');
+  addEventLog('CV', 'badge-yolo', 'CCTV contoh adalah ilustrasi. Worker YOLO dapat dihubungkan melalui Data Lapangan.');
+  addEventLog('METEO', 'badge-iot', 'Cuaca eksternal akan diberi status setelah data berhasil diterima.');
 }
 
 function addEventLog(badgeText, badgeClass, messageHtml, playSound = false) {
@@ -540,6 +532,8 @@ function initYoloLiveCanvas() {
 
     // If webcam is active, draw live webcam video stream onto canvas
     const video = document.getElementById('webcam-video');
+    const localSource = DW_STATE.webcamActive ? video : DW_STATE.uploadedImage;
+    const localMedia = !!localSource;
     if (DW_STATE.webcamActive && video && video.readyState >= 2) {
       ctx.drawImage(video, 0, 0, W, H);
       // Run real-time client-side Computer Vision frame analysis
@@ -561,13 +555,15 @@ function initYoloLiveCanvas() {
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 10px JetBrains Mono, monospace';
       const facingText = DW_STATE.cameraFacingMode === 'environment' ? 'KAMERA SALURAN AIR' : 'KAMERA PENGAWAS';
-      ctx.fillText(`LIVE · ${facingText} (BOJONGSOANG)`, 38, 30);
+      ctx.fillText(`KAMERA LOKAL · ${facingText}`, 38, 30);
       ctx.restore();
 
     } else if (DW_STATE.uploadedImage) {
-      ctx.drawImage(DW_STATE.uploadedImage, 0, 0, W, H);
-      runRealtimeCvFrameAnalysis(DW_STATE.uploadedImage, ctx, W, H);
-    } else {
+      if (!(DW_STATE.uploadedImage instanceof HTMLVideoElement) || DW_STATE.uploadedImage.readyState >= 2) {
+        ctx.drawImage(DW_STATE.uploadedImage, 0, 0, W, H);
+        runRealtimeCvFrameAnalysis(DW_STATE.uploadedImage, ctx, W, H);
+      }
+    } else if (!localMedia) {
       // Draw procedural futuristic drainage CCTV scene
       drawDrainageCCTVScene(ctx, W, H);
       // Dynamic water simulation overlay (subtle flow ripple)
@@ -583,7 +579,7 @@ function initYoloLiveCanvas() {
     }
 
     // Update & draw tracked YOLO bounding boxes
-    const detectedCount = drawYoloBoundingBoxes(ctx, W, H);
+    const detectedCount = localMedia ? drawLocalObjects(ctx, W, H, localSource) : drawYoloBoundingBoxes(ctx, W, H);
 
     // Draw scanning laser beam
     scanLineY += 1.8 * scanDir;
@@ -605,8 +601,8 @@ function initYoloLiveCanvas() {
     const now = performance.now();
     if (now - DW_STATE.lastFpsTime >= 500) {
       const delta = (now - DW_STATE.lastFpsTime) / 1000;
-      DW_STATE.currentFps = Math.min(30.4, Math.max(28.5, (DW_STATE.frameCount / delta))).toFixed(1);
-      DW_STATE.currentLatency = (14.2 + (Math.random() - 0.5) * 2.2).toFixed(1);
+      DW_STATE.currentFps = (DW_STATE.frameCount / delta).toFixed(1);
+      DW_STATE.currentLatency = localMedia && window.DW_BROWSER_CV?.state.latency != null ? window.DW_BROWSER_CV.state.latency.toFixed(1) : null;
       DW_STATE.frameCount = 0;
       DW_STATE.lastFpsTime = now;
 
@@ -614,8 +610,9 @@ function initYoloLiveCanvas() {
       const elLat = document.getElementById('yolo-latency');
       const elObj = document.getElementById('yolo-obj-count');
       if (elFps) elFps.textContent = DW_STATE.currentFps;
-      if (elLat) elLat.textContent = `${DW_STATE.currentLatency}ms`;
-      if (elObj) elObj.textContent = detectedCount;
+      if (elLat) elLat.textContent = DW_STATE.currentLatency === null ? '—' : `${DW_STATE.currentLatency}ms`;
+      if (elObj) elObj.textContent = localMedia && window.DW_BROWSER_CV?.state.status!=='ready' ? '—' : detectedCount;
+      if(localMedia) renderLocalDetectionResults();
     }
 
     requestAnimationFrame(renderYoloFrame);
@@ -782,7 +779,9 @@ function drawHudCorners(ctx, W, H) {
 //  CAMERA SWITCHER & SYNC
 // ──────────────────────────────────────────────
 function selectFeed(id) {
+  ++cameraGeneration;stopLocalMedia();
   DW_STATE.activeCamId = id;
+  document.getElementById('camera-active-indicator').textContent='CCTV SIMULASI';
 
   document.querySelectorAll('.feed-card').forEach(c => c.classList.remove('active'));
   const card = document.getElementById('feed-' + id);
@@ -797,17 +796,17 @@ function selectFeed(id) {
   const statusBadge = document.getElementById('hud-cam-status');
   if (statusBadge) {
     if (preset.status === 'critical') {
-      statusBadge.textContent = 'BLOCKAGE DETECTED';
+      statusBadge.textContent = 'DEMO: SUMBATAN';
       statusBadge.style.color = '#f87171';
       statusBadge.style.borderColor = 'rgba(239,68,68,0.5)';
       statusBadge.style.background = 'rgba(239,68,68,0.2)';
     } else if (preset.status === 'warning') {
-      statusBadge.textContent = 'WARNING: MODERATE DEBRIS';
+      statusBadge.textContent = 'DEMO: PERINGATAN';
       statusBadge.style.color = '#fbbf24';
       statusBadge.style.borderColor = 'rgba(245,158,11,0.5)';
       statusBadge.style.background = 'rgba(245,158,11,0.2)';
     } else {
-      statusBadge.textContent = 'NORMAL FLOW STREAM';
+      statusBadge.textContent = 'DEMO: ALIRAN NORMAL';
       statusBadge.style.color = '#86efac';
       statusBadge.style.borderColor = 'rgba(34,197,94,0.5)';
       statusBadge.style.background = 'rgba(34,197,94,0.2)';
@@ -830,6 +829,7 @@ function selectFeed(id) {
 function updateDetectionResultsList() {
   const container = document.getElementById('detection-list');
   if (!container) return;
+  if(DW_STATE.webcamActive||DW_STATE.uploadedImage){renderLocalDetectionResults();return;}
 
   container.innerHTML = currentTrackedObjects.map(obj => {
     const confPct = (obj.baseConf * 100).toFixed(1);
@@ -890,6 +890,7 @@ function runRealtimeCvFrameAnalysis(sourceMedia, ctx, W, H) {
       }
     }
     prevGrayData = currentGray;
+    window.DW_BROWSER_CV?.tick(sourceMedia);
 
     cameraMotionEnergy = motionPixels / (cvOffscreen.width * cvOffscreen.height);
 
@@ -901,12 +902,7 @@ function runRealtimeCvFrameAnalysis(sourceMedia, ctx, W, H) {
       smoothCentroidX += (targetX - smoothCentroidX) * 0.15;
       smoothCentroidY += (targetY - smoothCentroidY) * 0.15;
 
-      if (currentTrackedObjects && currentTrackedObjects.length > 0) {
-        currentTrackedObjects[0].x = Math.max(0.06, Math.min(0.68, smoothCentroidX - currentTrackedObjects[0].w / 2));
-        currentTrackedObjects[0].y = Math.max(0.10, Math.min(0.62, smoothCentroidY - currentTrackedObjects[0].h / 2));
-        currentTrackedObjects[0].baseConf = Math.min(0.985, 0.88 + cameraMotionEnergy * 0.25);
-        currentTrackedObjects[0].label = 'Material/Limbah Terdeteksi';
-      }
+
     }
 
     // Apply active Computer Vision visual mode overlay
@@ -915,12 +911,32 @@ function runRealtimeCvFrameAnalysis(sourceMedia, ctx, W, H) {
     } else if (DW_STATE.cvVisualMode === 'heatmap') {
       applyHeatmapOverlay(ctx, W, H, smoothCentroidX, smoothCentroidY, cameraMotionEnergy);
     } else if (DW_STATE.cvVisualMode === 'waterline') {
-      drawWaterlineGridOverlay(ctx, W, H);
+      drawRelativeGrid(ctx, W, H);
     }
   } catch (err) {
     // Media access or canvas fallback
   }
 }
+
+function drawLocalObjects(ctx,W,H,source) {
+  const model=window.DW_BROWSER_CV?.state;
+  if(!model || model.status!=='ready' || model.source!==source || model.latency==null || DW_STATE.cvVisualMode!=='yolo') return 0;
+  const sw=source.videoWidth||source.naturalWidth||source.width,sh=source.videoHeight||source.naturalHeight||source.height;
+  if(!sw||!sh)return 0;
+  let count=0;for(const d of model.predictions){if(d.score<DW_STATE.confThreshold)continue;
+    const candidate=['bottle','cup','bowl'].includes(d.class);if(!DW_STATE.activeFilters.has('all')&&!(candidate&&DW_STATE.activeFilters.has('plastic')))continue;
+    const [x,y,w,h]=d.bbox.map((n,i)=>n*(i%2===0?W/sw:H/sh));ctx.strokeStyle=candidate?'#fbbf24':'#22d3ee';ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);ctx.fillStyle=ctx.strokeStyle;ctx.font='bold 11px sans-serif';ctx.fillText(`${d.class} ${Math.round(d.score*100)}%`,Math.max(0,x),Math.max(12,y-3));count++;
+  }return count;
+}
+function renderLocalDetectionResults(){const list=document.getElementById('detection-list'); if(!list)return; const model=window.DW_BROWSER_CV?.state;
+  const rows=model?.status==='ready'?model.predictions.filter(d=>d.score>=DW_STATE.confThreshold&&(DW_STATE.activeFilters.has('all')||(['bottle','cup','bowl'].includes(d.class)&&DW_STATE.activeFilters.has('plastic')))):[];
+  list.replaceChildren(); if(!rows.length){const p=document.createElement('p');p.className='det-info';p.textContent=model?.status==='ready'?'Belum ada objek model umum di atas ambang. Ini bukan bukti saluran bebas sumbatan.':'Aktifkan COCO untuk kandidat objek; mode Sobel/heatmap/gerak tetap lokal.';list.append(p);}else for(const d of rows){const p=document.createElement('div');p.className='det-item';const name=document.createElement('span');name.className='det-class';name.textContent=d.class+(['bottle','cup','bowl'].includes(d.class)?' · kandidat (jenis material belum pasti)':' · objek umum');const score=document.createElement('span');score.className='det-conf';score.textContent=`${Math.round(d.score*100)}%`;p.append(name,score);list.append(p);}
+  const badge=document.getElementById('hud-cam-status');if(badge){badge.textContent=`GERAK ${Math.round(cameraMotionEnergy*100)}% · BUKAN SUMBATAN`;badge.style.color='#67e8f9';badge.style.background='rgba(0,229,255,.12)';badge.style.borderColor='rgba(0,229,255,.4)';}
+  const mode=document.getElementById('yolo-active-mode');if(mode&&DW_STATE.cvVisualMode==='yolo')mode.textContent=model?.status==='ready'?'COCO · UMUM':'CITRA LOKAL';
+}
+function drawRelativeGrid(ctx,W,H){ctx.save();ctx.strokeStyle='#22d3ee';ctx.lineWidth=1;ctx.font='10px sans-serif';ctx.fillStyle='#fff';for(let i=1;i<10;i++){const y=H*i/10;ctx.beginPath();ctx.moveTo(25,y);ctx.lineTo(W-25,y);ctx.stroke();ctx.fillText(`${i*10}%`,3,y-3);}ctx.fillText('Grid relatif · bukan ukuran cm (perlu kalibrasi)',30,45);ctx.restore();}
+let localObjectUrl=null;
+function stopLocalMedia(){if(DW_STATE.webcamStream)DW_STATE.webcamStream.getTracks().forEach(t=>t.stop());DW_STATE.webcamStream=null;DW_STATE.webcamActive=false;const video=document.getElementById('webcam-video');if(video){video.pause();video.srcObject=null;video.classList.remove('active');}if(DW_STATE.uploadedImage instanceof HTMLVideoElement){DW_STATE.uploadedImage.pause();DW_STATE.uploadedImage.removeAttribute('src');DW_STATE.uploadedImage.load();}DW_STATE.uploadedImage=null;if(localObjectUrl){URL.revokeObjectURL(localObjectUrl);localObjectUrl=null;}prevGrayData=null;cameraMotionEnergy=0;window.DW_BROWSER_CV?.reset();document.getElementById('btn-webcam')?.classList.remove('active');const btn=document.getElementById('webcam-btn-text');if(btn)btn.textContent='Buka Kamera Laptop / HP';}
 
 function applySobelEdgeFilter(ctx, W, H) {
   ctx.save();
@@ -1032,99 +1048,21 @@ function drawWaterlineGridOverlay(ctx, W, H) {
 // ──────────────────────────────────────────────
 //  WEBCAM & MOBILE CAMERA ACCESS (COMPUTER VISION)
 // ──────────────────────────────────────────────
-async function toggleWebcam() {
-  const video = document.getElementById('webcam-video');
-  const btn = document.getElementById('btn-webcam');
-  const btnText = document.getElementById('webcam-btn-text');
-  const indicator = document.getElementById('camera-active-indicator');
-  const overlay = document.getElementById('cam-error-overlay');
-
-  if (DW_STATE.webcamActive) {
-    if (DW_STATE.webcamStream) {
-      DW_STATE.webcamStream.getTracks().forEach(track => track.stop());
-      DW_STATE.webcamStream = null;
-    }
-    DW_STATE.webcamActive = false;
-    if (video) video.classList.remove('active');
-    if (btn) btn.classList.remove('active');
-    if (btnText) btnText.textContent = 'Buka Kamera Laptop / HP';
-    if (indicator) {
-      indicator.textContent = 'CCTV SIMULASI';
-      indicator.style.background = 'rgba(0, 229, 255, 0.15)';
-      indicator.style.borderColor = 'rgba(0, 229, 255, 0.4)';
-    }
-    if (overlay) overlay.classList.add('hidden');
-
-    currentTrackedObjects = JSON.parse(JSON.stringify(CAM_PRESETS[DW_STATE.activeCamId].baseObjects));
-    updateDetectionResultsList();
-
-    showToast('Kamera Dinonaktifkan', 'Beralih kembali ke kanal CCTV Bojongsoang.', 'info');
-    addEventLog('CV', 'badge-yolo', 'Feed kamera lokal ditutup. Kembali ke kanal CCTV.');
-    return;
-  }
-
+async function toggleWebcam(){
+  if(DW_STATE.webcamActive){selectFeed(DW_STATE.activeCamId);showToast('Kamera dimatikan','Kembali ke ilustrasi CCTV demo.','info');return;}
   await startWebcamStream(DW_STATE.cameraFacingMode);
 }
-
-async function startWebcamStream(facingMode = 'user') {
-  const video = document.getElementById('webcam-video');
-  const btn = document.getElementById('btn-webcam');
-  const btnText = document.getElementById('webcam-btn-text');
-  const indicator = document.getElementById('camera-active-indicator');
-  const overlay = document.getElementById('cam-error-overlay');
-
-  if (DW_STATE.webcamStream) {
-    DW_STATE.webcamStream.getTracks().forEach(track => track.stop());
-    DW_STATE.webcamStream = null;
-  }
-
-  try {
-    const constraints = {
-      video: {
-        facingMode: facingMode ? { ideal: facingMode } : 'user',
-        width: { ideal: 1280 },
-        height: { ideal: 720 }
-      },
-      audio: false
-    };
-
-    const stream = await navigator.mediaDevices.getUserMedia(constraints);
-    DW_STATE.webcamStream = stream;
-    DW_STATE.webcamActive = true;
-    DW_STATE.uploadedImage = null;
-    DW_STATE.cameraFacingMode = facingMode;
-
-    if (video) {
-      video.srcObject = stream;
-      video.play().catch(e => console.log('Video autoplay error:', e));
-      video.classList.add('active');
-    }
-    if (btn) btn.classList.add('active');
-    if (btnText) btnText.textContent = 'Matikan Kamera';
-    if (indicator) {
-      const label = facingMode === 'environment' ? 'KAMERA BELAKANG AKTIF' : 'KAMERA DEPAN AKTIF';
-      indicator.textContent = label;
-      indicator.style.background = 'rgba(34, 197, 94, 0.2)';
-      indicator.style.borderColor = 'rgba(34, 197, 94, 0.6)';
-    }
-    if (overlay) overlay.classList.add('hidden');
-
-    currentTrackedObjects = [
-      { id: 901, class: 'debris', label: 'Material Lapangan / Limbah', baseConf: 0.942, color: '#00e5ff', x: 0.35, y: 0.35, w: 0.28, h: 0.35, vx: 0, vy: 0, t: 0 },
-      { id: 902, class: 'plastic', label: 'Plastik / Kemasan Terapung', baseConf: 0.915, color: '#a855f7', x: 0.60, y: 0.50, w: 0.20, h: 0.22, vx: 0, vy: 0, t: 1 }
-    ];
-    updateDetectionResultsList();
-
-    playSuccessChime();
-    showToast('Kamera Aktif & Realtime!', `Feed kamera (${facingMode === 'environment' ? 'Belakang / Saluran' : 'Depan / Pengawas'}) tersambung ke Computer Vision AI.`, 'success');
-    addEventLog('CV', 'badge-yolo', `Kamera perangkat lokal aktif (${facingMode}). Model Computer Vision memproses frame real-time 30 FPS.`);
-  } catch (err) {
-    console.error('Camera access error:', err);
-    DW_STATE.webcamActive = false;
-    if (overlay) overlay.classList.remove('hidden');
-    showToast('Izin Kamera Diperlukan', 'Izinkan akses kamera di browser Anda agar AI dapat mendeteksi saluran air secara langsung.', 'warning');
-    addEventLog('WARN', 'badge-warn', `Gagal mengakses kamera: ${err.name || err.message}`);
-  }
+let cameraGeneration=0;
+async function startWebcamStream(facingMode='user'){
+  const generation=++cameraGeneration;stopLocalMedia();currentTrackedObjects=[];renderLocalDetectionResults();
+  const video=document.getElementById('webcam-video'),indicator=document.getElementById('camera-active-indicator'),overlay=document.getElementById('cam-error-overlay');
+  try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Akses kamera memerlukan HTTPS atau localhost.');
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facingMode},width:{ideal:1280},height:{ideal:720}},audio:false});
+    if(generation!==cameraGeneration){stream.getTracks().forEach(t=>t.stop());return;}
+    DW_STATE.webcamStream=stream;DW_STATE.webcamActive=true;DW_STATE.cameraFacingMode=facingMode;video.srcObject=stream;await video.play();video.classList.add('active');document.getElementById('btn-webcam').classList.add('active');document.getElementById('webcam-btn-text').textContent='Matikan Kamera';indicator.textContent='KAMERA LOKAL · NYATA';overlay?.classList.add('hidden');
+    stream.getVideoTracks().forEach(t=>t.addEventListener('ended',()=>{if(DW_STATE.webcamStream===stream)selectFeed(DW_STATE.activeCamId);}));
+    showToast('Kamera lokal aktif','Citra diproses di perangkat; tanpa klaim model drainase khusus.','success');
+  }catch(err){if(generation!==cameraGeneration)return;stopLocalMedia();indicator.textContent='KAMERA TIDAK TERSEDIA';overlay?.classList.remove('hidden');showToast('Kamera tidak tersedia','Periksa izin, perangkat, atau akses HTTPS.','warning');}
 }
 
 async function changeCameraFacingMode(mode) {
@@ -1147,10 +1085,10 @@ function setCvVisualMode(mode, btnEl) {
 
   const modeTag = document.getElementById('yolo-active-mode');
   const labels = {
-    yolo: 'YOLO AI',
+    yolo: (DW_STATE.webcamActive||DW_STATE.uploadedImage)?'OBJEK UMUM / CITRA':'DEMO BOX',
     edge: 'SOBEL EDGE',
-    heatmap: 'HEATMAP TERMAL',
-    waterline: 'WATERLINE GRID'
+    heatmap: 'HEATMAP GERAK (BUKAN SUHU)',
+    waterline: 'GRID RELATIF / DEMO'
   };
   if (modeTag) modeTag.textContent = labels[mode] || mode.toUpperCase();
 
@@ -1175,164 +1113,43 @@ function captureCvSnapshot() {
 
   sCtx.fillStyle = '#00e5ff';
   sCtx.font = 'bold 11px JetBrains Mono, monospace';
-  sCtx.fillText('DRAINWATCH AI · LAPORAN DETEKSI VISUAL REALTIME', 15, snapCanvas.height - 12);
+  sCtx.fillText((DW_STATE.webcamActive||DW_STATE.uploadedImage) ? 'DRAINWATCH · ANALISIS LOKAL (BELUM VALIDASI)' : 'DRAINWATCH · FRAME SIMULASI', 15, snapCanvas.height - 12);
 
   const nowStr = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
   sCtx.fillStyle = '#94a3b8';
   sCtx.font = '10px JetBrains Mono, monospace';
   sCtx.textAlign = 'right';
-  sCtx.fillText(`Bojongsoang (-6.9745, 107.6303) | ${nowStr} WIB`, snapCanvas.width - 15, snapCanvas.height - 12);
+  sCtx.fillText(`${nowStr} WIB`, snapCanvas.width - 15, snapCanvas.height - 12);
 
   const link = document.createElement('a');
-  link.download = `DrainWatch_CV_Bojongsoang_${Date.now()}.png`;
+  link.download = `DrainWatch_CV_${Date.now()}.png`;
   link.href = snapCanvas.toDataURL('image/png');
   link.click();
 
   playTone(880, 'sine', 0.12, 0.15);
   setTimeout(() => playTone(1200, 'sine', 0.15, 0.12), 100);
 
-  showToast('Snapshot Berhasil Diunduh', 'Tangkapan frame visual AI Bojongsoang tersimpan sebagai file PNG.', 'success');
+  showToast('Snapshot Berhasil Diunduh', 'Tangkapan visual dengan label sumber disimpan sebagai PNG.', 'success');
   addEventLog('CV', 'badge-yolo', `Snapshot bukti visual berhasil diekspor: <code>${link.download}</code>`);
 }
 
 // ──────────────────────────────────────────────
 //  OPEN-METEO REALTIME WEATHER INTEGRATION (BOJONGSOANG)
 // ──────────────────────────────────────────────
-async function fetchRealtimeWeatherData(forceToast = false) {
-  const rainEl = document.getElementById('wh-rain');
-  const tempEl = document.getElementById('wh-temp');
-  const humidEl = document.getElementById('wh-humid');
-  const timeEl = document.getElementById('wh-time');
-  const badgeEl = document.getElementById('weather-badge-status');
-
-  if (rainEl && rainEl.textContent === 'Memuat...') {
-    rainEl.textContent = 'Mengambil...';
-  }
-
-  let data = null;
-
-  // Attempt 1: Vercel Serverless Function /api/weather
-  try {
-    const res = await fetch('/api/weather');
-    if (res.ok) {
-      data = await res.json();
-    }
-  } catch (err) {
-    console.log('Local/fallback to direct Open-Meteo API...');
-  }
-
-  // Attempt 2: Direct Open-Meteo endpoint (Fallback for local static testing)
-  if (!data || !data.current) {
-    try {
-      const fallbackUrl = 'https://api.open-meteo.com/v1/forecast?latitude=-6.9745&longitude=107.6303&current=temperature_2m,relative_humidity_2m,precipitation,surface_pressure,wind_speed_10m&hourly=precipitation,temperature_2m&forecast_days=3&timezone=Asia%2FJakarta';
-      const fRes = await fetch(fallbackUrl);
-      if (fRes.ok) {
-        const raw = await fRes.json();
-        data = {
-          success: true,
-          location: 'Bojongsoang, Kabupaten Bandung',
-          coordinates: { lat: -6.9745, lon: 107.6303 },
-          current: {
-            temperature: raw.current.temperature_2m,
-            precipitation: raw.current.precipitation,
-            relative_humidity: raw.current.relative_humidity_2m,
-            surface_pressure: raw.current.surface_pressure,
-            wind_speed: raw.current.wind_speed_10m,
-            time: raw.current.time
-          },
-          hourly: raw.hourly
-        };
-      }
-    } catch (fallbackErr) {
-      console.warn('Weather fallback failed:', fallbackErr);
-    }
-  }
-
-  if (data && data.current) {
-    const rain = Number(data.current.precipitation || 0);
-    const temp = Number(data.current.temperature || 28.0);
-    const humid = Number(data.current.relative_humidity || 75);
-
-    DW_STATE.liveWeather = {
-      rain_mm_h: rain,
-      temp_c: temp,
-      humid_pct: humid,
-      pressure_hpa: data.current.surface_pressure || 940,
-      lastUpdate: new Date().toLocaleTimeString('id-ID') + ' WIB',
-      forecastRain: (data.hourly && data.hourly.precipitation) ? data.hourly.precipitation.slice(0, 24) : []
-    };
-
-    if (rainEl) rainEl.textContent = `${rain.toFixed(1)} mm/jam`;
-    if (tempEl) tempEl.textContent = `${temp.toFixed(1)} °C`;
-    if (humidEl) humidEl.textContent = `${humid.toFixed(0)}%`;
-    if (timeEl) timeEl.textContent = `${DW_STATE.liveWeather.lastUpdate} (Live)`;
-
-    if (badgeEl) {
-      if (rain > 15) {
-        badgeEl.textContent = 'HUJAN LEBAT · WASPADA';
-        badgeEl.style.color = '#ef4444';
-      } else if (rain > 2) {
-        badgeEl.textContent = 'HUJAN RINGAN';
-        badgeEl.style.color = '#00e5ff';
-      } else {
-        badgeEl.textContent = 'CUACA CERAH/BERAWAN';
-        badgeEl.style.color = '#22c55e';
-      }
-    }
-
-    // Adapt Bojongsoang sensor water levels based on real rain!
-    syncWeatherWithTelemetry(rain);
-
-    if (forceToast) {
-      showToast('Data Cuaca Diperbarui', `Stasiun Bojongsoang: Hujan ${rain.toFixed(1)} mm/h, Suhu ${temp.toFixed(1)}°C, Lembap ${humid}%.`, 'success');
-      playTone(660, 'sine', 0.1, 0.1);
-    }
-    addEventLog('METEO', 'badge-storm', `Sinkronisasi cuaca Open-Meteo Bojongsoang (-6.9745, 107.6303): Curah hujan <strong>${rain.toFixed(1)} mm/h</strong>, Suhu <strong>${temp}°C</strong>.`);
-  } else {
-    if (timeEl) timeEl.textContent = 'Offline (Menggunakan estimasi)';
-  }
+async function fetchRealtimeWeatherData(forceToast=false){
+  let weather=null;const timeoutFetch=async url=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw Error('HTTP '+r.status);return await r.json();}finally{clearTimeout(t);}};
+  try{const data=await timeoutFetch('/api/weather');if(data.status==='success'&&data.current)weather=data;}catch{}
+  if(!weather){try{const raw=await timeoutFetch('https://api.open-meteo.com/v1/forecast?latitude=-6.9745&longitude=107.6303&current=temperature_2m,relative_humidity_2m,precipitation,rain,surface_pressure&hourly=rain&forecast_days=3&timezone=GMT&timeformat=unixtime');const c=raw.current;if(!c||!Number.isFinite(c.time)||!Number.isFinite(c.interval)||c.interval<=0||Math.abs(Date.now()/1000-c.time)>10800)throw Error('Data waktu cuaca tidak valid');weather={status:'success',source:'Open-Meteo',source_type:'weather_model',current:{temperature_c:c.temperature_2m,relative_humidity_pct:c.relative_humidity_2m,rain_mm_h:Number.isFinite(c.rain)?c.rain*3600/c.interval:null,precipitation_mm_h:Number.isFinite(c.precipitation)?c.precipitation*3600/c.interval:null,surface_pressure_hpa:c.surface_pressure,time:new Date(c.time*1000).toISOString()}};}catch{}}
+  const set=(id,value)=>{const e=document.getElementById(id);if(e)e.textContent=value;};const f=(v,unit,d=1)=>Number.isFinite(v)?`${v.toFixed(d)}${unit}`:'—';
+  if(!weather){DW_STATE.liveWeather={rain_mm_h:null,temp_c:null,humid_pct:null,pressure_hpa:null,lastUpdate:null,forecastRain:[]};['wh-rain','wh-temp','wh-humid'].forEach(id=>set(id,'—'));set('wh-time','Tidak tersedia');set('weather-status-label','OPEN-METEO · OFFLINE');set('dw-live-weather','Data model cuaca tidak tersedia. Tidak ada angka pengganti.');if(forceToast)showToast('Cuaca belum tersedia','Periksa jaringan dan coba lagi.','warning');return;}
+  const c=weather.current,rain=Number.isFinite(c.rain_mm_h)?c.rain_mm_h:null,temp=Number.isFinite(c.temperature_c)?c.temperature_c:null,humid=Number.isFinite(c.relative_humidity_pct)?c.relative_humidity_pct:null,time=Date.parse(c.time||weather.data_timestamp);
+  if(!Number.isFinite(time)||Math.abs(Date.now()-time)>7200000){DW_STATE.liveWeather={rain_mm_h:null,temp_c:null,humid_pct:null,pressure_hpa:null,lastUpdate:null,forecastRain:[]};set('weather-status-label','OPEN-METEO · DATA USANG');set('wh-time','Data usang');['wh-rain','wh-temp','wh-humid'].forEach(id=>set(id,'—'));set('dw-live-weather','Data model cuaca usang. Tidak dipakai untuk monitoring.');return;}
+  const timeLabel=new Date(time).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'short',timeStyle:'short'})+' WIB';DW_STATE.liveWeather={rain_mm_h:rain,temp_c:temp,humid_pct:humid,pressure_hpa:c.surface_pressure_hpa??null,lastUpdate:timeLabel,forecastRain:weather.forecast_72h?.hourly_rain_mm??[]};
+  set('wh-rain',f(rain,' mm/jam'));set('wh-temp',f(temp,' °C'));set('wh-humid',f(humid,'%',0));set('wh-time',timeLabel);set('weather-status-label','OPEN-METEO · MODEL CUACA');set('dw-live-weather',`${timeLabel} · hujan ${f(rain,' mm/jam')} · suhu ${f(temp,' °C')} · kelembapan ${f(humid,'%',0)}. Ini data model cuaca, bukan pengukuran node drainase.`);if(forceToast)showToast('Data model cuaca diperbarui',timeLabel,'success');
+  // Cuaca tidak digunakan untuk mengubah pembacaan sensor terukur atau mengarang sensor.
 }
+function handleMediaUpload(event){const file=event.target.files?.[0];if(!file)return;const generation=++cameraGeneration;stopLocalMedia();currentTrackedObjects=[];renderLocalDetectionResults();const indicator=document.getElementById('camera-active-indicator');if(!/^image\/|^video\//.test(file.type)){showToast('File tidak didukung','Pilih gambar atau video.','warning');return;}localObjectUrl=URL.createObjectURL(file);if(file.type.startsWith('video/')){const video=document.createElement('video');video.src=localObjectUrl;video.muted=true;video.loop=true;video.playsInline=true;video.onloadeddata=()=>{if(generation!==cameraGeneration){video.pause();return;}DW_STATE.uploadedImage=video;video.play().catch(()=>{});indicator.textContent='VIDEO LOKAL · REKAMAN';};video.onerror=()=>showToast('Video gagal dibaca','Format video tidak kompatibel dengan browser.','warning');}else{const img=new Image();img.onload=()=>{if(generation!==cameraGeneration)return;DW_STATE.uploadedImage=img;indicator.textContent='FOTO LOKAL · ANALISIS';};img.onerror=()=>showToast('Gambar gagal dibaca','Pilih format gambar yang didukung.','warning');img.src=localObjectUrl;}event.target.value='';}
 
-function syncWeatherWithTelemetry(rainMmH) {
-  if (rainMmH > 5 && !DW_STATE.isStorm) {
-    SENSOR_DATA.forEach(s => {
-      s.level = Math.min(98, s.level + rainMmH * 1.5);
-      if (s.level > 80) s.status = 'critical';
-      else if (s.level > 55) s.status = 'warning';
-    });
-    renderSensorTable();
-    updateDonutChart();
-  }
-}
-
-function handleMediaUpload(event) {
-  const file = event.target.files && event.target.files[0];
-  if (!file) return;
-
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    const img = new Image();
-    img.onload = () => {
-      DW_STATE.uploadedImage = img;
-      DW_STATE.webcamActive = false;
-      const video = document.getElementById('webcam-video');
-      if (video) video.classList.remove('active');
-
-      // Randomize simulated YOLO detections on the uploaded media
-      currentTrackedObjects = [
-        { id: 801, class: 'blockage', label: 'Penyumbatan Terdeteksi', baseConf: 0.946, color: '#ef4444', x: 0.25, y: 0.35, w: 0.32, h: 0.38, vx: 0, vy: 0, t: 0 },
-        { id: 802, class: 'plastic', label: 'Sampah Plastik', baseConf: 0.891, color: '#a855f7', x: 0.58, y: 0.45, w: 0.22, h: 0.25, vx: 0, vy: 0, t: 0 },
-      ];
-      updateDetectionResultsList();
-
-      playSuccessChime();
-      showToast('Media Berhasil Dimuat', `Inference YOLOv8 selesai dijalankan pada: ${file.name}`, 'success');
-      addEventLog('YOLO', 'badge-yolo', `Analisis YOLO pada file gambar <strong>${file.name}</strong> selesai.`);
-    };
-    img.src = e.target.result;
-  };
-  reader.readAsDataURL(file);
-}
 
 function updateConfThreshold(val) {
   DW_STATE.confThreshold = parseFloat(val) / 100;
@@ -1376,7 +1193,7 @@ function initCharts() {
 
 function pushChartRealtimeTick() {
   const now = new Date();
-  const timeLabel = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const timeLabel = now.toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit'});
 
   CHART_HISTORY.times.shift();
   CHART_HISTORY.times.push(timeLabel);
@@ -1411,7 +1228,7 @@ function drawWaterLevelChart() {
   const padL = 45, padR = 20, padT = 20, padB = 40;
   const gW = W - padL - padR, gH = H - padT - padB;
   const maxY = 100;
-  const dangerLine = 90;
+  const dangerLine = 80;
 
   ctx.clearRect(0, 0, W, H);
 
@@ -1638,7 +1455,7 @@ function drawPredictionChart(horizon = CHART_HISTORY.predHorizon) {
   }
 
   // Danger line (90cm)
-  const dangerY = padT + gH - (gH * 90 / 100);
+  const dangerY = padT + gH - (gH * 80 / 100);
   ctx.beginPath();
   ctx.moveTo(padL, dangerY); ctx.lineTo(padL + gW, dangerY);
   ctx.strokeStyle = 'rgba(239,68,68,0.7)';
@@ -1647,9 +1464,9 @@ function drawPredictionChart(horizon = CHART_HISTORY.predHorizon) {
   ctx.fillStyle = '#ef4444';
   ctx.font = '9px JetBrains Mono, monospace';
   ctx.textAlign = 'left';
-  ctx.fillText('Batas Bahaya (90cm)', padL + 6, dangerY - 4);
+  ctx.fillText('Ambang contoh (80cm)', padL + 6, dangerY - 4);
 
-  const xStep = gW / (points - 1);
+  const xStep = gW / Math.max(1, points - 1);
   const toY = v => padT + gH - (gH * v / 100);
 
   // Confidence band
@@ -1689,55 +1506,11 @@ function drawPredictionChart(horizon = CHART_HISTORY.predHorizon) {
   }
 }
 
-function drawPerfChart() {
-  const canvas = document.getElementById('perfChart');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  const W = canvas.width = 240;
-  const H = canvas.height = 160;
-
-  const metrics = [
-    { label: 'mAP@50', value: 0.947, color: '#00e5ff' },
-    { label: 'Precision', value: 0.923, color: '#22c55e' },
-    { label: 'Recall', value: 0.918, color: '#a855f7' },
-    { label: 'F1-Score', value: 0.920, color: '#f59e0b' },
-  ];
-
-  const barH = 22, gap = 12, padL = 60, padR = 16, padT = 10;
-
-  metrics.forEach((m, i) => {
-    const y = padT + i * (barH + gap);
-    const maxW = W - padL - padR;
-    const fillW = maxW * m.value;
-
-    ctx.fillStyle = 'rgba(148,163,184,0.8)';
-    ctx.font = '10px JetBrains Mono, monospace';
-    ctx.textAlign = 'right';
-    ctx.fillText(m.label, padL - 6, y + barH / 2 + 4);
-
-    ctx.fillStyle = 'rgba(30,58,95,0.6)';
-    ctx.beginPath();
-    ctx.roundRect(padL, y, maxW, barH, 4);
-    ctx.fill();
-
-    const grad = ctx.createLinearGradient(padL, y, padL + fillW, y);
-    grad.addColorStop(0, m.color + '33');
-    grad.addColorStop(1, m.color);
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.roundRect(padL, y, fillW, barH, 4);
-    ctx.fill();
-
-    ctx.fillStyle = m.color;
-    ctx.font = 'bold 11px JetBrains Mono, monospace';
-    ctx.textAlign = 'left';
-    ctx.fillText(m.value.toFixed(3), padL + fillW + 4, y + barH / 2 + 4);
-  });
-}
+function drawPerfChart(){const canvas=document.getElementById('perfChart');if(!canvas)return;const ctx=canvas.getContext('2d');const W=canvas.width=canvas.offsetWidth||240,H=canvas.height=160;ctx.clearRect(0,0,W,H);ctx.fillStyle='#94a3b8';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('Belum ada hasil evaluasi terukur',W/2,H/2-6);ctx.fillText('mAP / Precision / Recall: —',W/2,H/2+14);}
 
 function setPredWindow(hours) {
   document.querySelectorAll('.pred-btn').forEach(b => b.classList.remove('active'));
-  if (event && event.target) event.target.classList.add('active');
+  if (window.event?.target) window.event.target.classList.add('active');
   drawPredictionChart(hours);
   addEventLog('AI', 'badge-yolo', `Jendela horizon prediksi disesuaikan ke <strong>+${hours} Jam</strong>.`);
 }
@@ -1862,7 +1635,7 @@ function updateSensorDetailCards(sensor) {
     gaugeTurb.style.width = `${Math.min(100, (s.turb / 250) * 100)}%`;
   }
   if (valRain && gaugeRain) {
-    const curRain = DW_STATE.isStorm ? 85 : 32;
+    const curRain = DW_STATE.isStorm ? 85 : 32; // demo scenario only
     valRain.textContent = `${curRain} mm/h`;
     gaugeRain.style.width = `${Math.min(100, (curRain / 100) * 100)}%`;
   }
@@ -1931,13 +1704,14 @@ function startRealtimeSimulation() {
 
 function updateOverviewCards() {
   const critCount = SENSOR_DATA.filter(s => s.status === 'critical').length;
+  const ov1=document.getElementById('ov1');if(ov1)ov1.textContent=SENSOR_DATA.length;
   const ov2 = document.getElementById('ov2');
   if (ov2) ov2.textContent = critCount;
 
   const ov3 = document.getElementById('ov3');
   if (ov3) {
-    const prob = DW_STATE.isStorm ? 92 : (DW_STATE.autoPump ? 38 : (72 + Math.round((Math.random() - 0.5) * 4)));
-    ov3.textContent = `${prob}%`;
+    const index = Math.round(SENSOR_DATA.reduce((sum,s)=>sum+s.level,0)/SENSOR_DATA.length);
+    ov3.textContent = `${index}/100`;
   }
 
   const heroBlock = document.getElementById('hero-blockage-txt');
@@ -1946,20 +1720,7 @@ function updateOverviewCards() {
   }
 }
 
-function emitRandomTelemetryLog() {
-  const criticalSensors = SENSOR_DATA.filter(s => s.status === 'critical');
-  if (criticalSensors.length > 0 && Math.random() > 0.5) {
-    const s = criticalSensors[Math.floor(Math.random() * criticalSensors.length)];
-    addEventLog('CRIT', 'badge-crit', `<strong>${s.id} (${s.location})</strong>: Level air ${s.level} cm melebihi ambang batas!`, true);
-  } else {
-    const logs = [
-      () => addEventLog('IoT', 'badge-iot', `Paket LoRaWAN diterima dari Node <strong>${SENSOR_DATA[Math.floor(Math.random()*SENSOR_DATA.length)].id}</strong> (RSSI -74 dBm)`),
-      () => addEventLog('YOLO', 'badge-yolo', `Inference YOLOv8 (Saluran CAM-01): 4 objek stabil, FPS ~${DW_STATE.currentFps}`),
-      () => addEventLog('SYS', 'badge-iot', `Sinkronisasi telemetri BMKG: Curah hujan kota ${DW_STATE.isStorm ? '85' : '32'} mm/jam`)
-    ];
-    logs[Math.floor(Math.random() * logs.length)]();
-  }
-}
+function emitRandomTelemetryLog(){const node=SENSOR_DATA[Math.floor(Math.random()*SENSOR_DATA.length)];addEventLog('DEMO','badge-iot',`Simulasi ${node.id}: level ${node.level} cm, status ${node.status}.`); }
 
 // ──────────────────────────────────────────────
 //  SIMULATION SPEED & INTERACTIVE SCENARIOS
@@ -1979,10 +1740,10 @@ function setSimSpeed(speed) {
   startRealtimeSimulation();
 
   if (speed === 0) {
-    showToast('Simulasi Dijeda', 'Pemutakhiran telemetri real-time dihentikan sementara.', 'info');
+    showToast('Simulasi Dijeda', 'Animasi data sintetik dihentikan sementara.', 'info');
     addEventLog('SYS', 'badge-iot', 'Operator menjeda simulasi telemetri.');
   } else {
-    showToast(`Kecepatan Diatur: ${speed}x`, `Interval telemetri disesuaikan ke ${speed}x kecepatan real-time.`, 'success');
+    showToast(`Kecepatan Diatur: ${speed}x`, `Interval telemetri disesuaikan ke ${speed}x kecepatan demo.`, 'success');
     addEventLog('SYS', 'badge-iot', `Kecepatan simulasi diubah ke <strong>${speed}x</strong>.`);
   }
 }
@@ -1996,7 +1757,7 @@ function triggerScenario(type) {
       if (btn) btn.style.background = 'rgba(56, 189, 248, 0.25)';
       initRain();
       playAlertChime('critical');
-      showToast('PERINGATAN: Badai Hujan Tropis!', 'Curah hujan melonjak ke 85 mm/jam. Permukaan air drainase naik pesat.', 'critical');
+      showToast('DEMO: skenario badai', 'Curah hujan melonjak ke 85 mm/jam. Permukaan air drainase naik pesat.', 'critical');
       addEventLog('CRIT', 'badge-crit', '⚠️ <strong>SKENARIO BADAI HUJAN DIMULAI</strong>: Curah hujan ekstrem 85 mm/jam aktif.', true);
     } else {
       if (btn) btn.style.background = '';
@@ -2021,7 +1782,7 @@ function triggerScenario(type) {
     updateDetectionResultsList();
 
     playSuccessChime();
-    showToast('Pembersihan Berhasil!', 'Eskavator dan tim SDA berhasil mengeruk 85% sedimen dan sumbatan.', 'success');
+    showToast('Pembersihan Berhasil!', 'Skenario pembersihan mengubah angka sintetik; tidak ada tindakan fisik.', 'success');
     addEventLog('PUMP', 'badge-pump', '🚜 <strong>Pembersihan Selesai</strong>: Sumbatan drainase dinetralkan kembali normal.', true);
   }
 }
@@ -2033,13 +1794,13 @@ function toggleAutoPump() {
 
   if (DW_STATE.autoPump) {
     if (btn) btn.classList.add('pump-active');
-    if (btnText) btnText.textContent = 'Pompa Otomatis: AKTIF (MENYEDOT)';
+    if (btnText) btnText.textContent = 'Pompa Simulasi: AKTIF';
     playSuccessChime();
-    showToast('Pompa Drainase Aktif', 'Pompa otomatis menyedot debit air keluar menuju kolam retensi.', 'success');
+    showToast('Pompa Drainase Aktif', 'Pompa virtual mengubah simulasi; tidak mengendalikan pompa fisik.', 'success');
     addEventLog('PUMP', 'badge-pump', '🚰 <strong>Pompa Otomatis DIAKTIFKAN</strong>: Pengosongan debit air percepatan aktif.', true);
   } else {
     if (btn) btn.classList.remove('pump-active');
-    if (btnText) btnText.textContent = 'Pompa Otomatis: SIAGA';
+    if (btnText) btnText.textContent = 'Pompa Simulasi: SIAGA';
     showToast('Pompa Kembali Siaga', 'Pompa otomatis dimatikan ke mode siaga normal.', 'info');
     addEventLog('PUMP', 'badge-pump', 'Pompa otomatis kembali ke mode siaga.');
   }
@@ -2096,7 +1857,7 @@ function jumpToCCTV() {
 // ──────────────────────────────────────────────
 function setMapLayer(layer) {
   document.querySelectorAll('.map-btn').forEach(b => b.classList.remove('active'));
-  if (event && event.target) event.target.classList.add('active');
+  if (window.event?.target) window.event.target.classList.add('active');
 
   const zoneA = document.querySelector('radialGradient#zoneA stop:first-child');
   const zoneB = document.querySelector('radialGradient#zoneB stop:first-child');
@@ -2217,122 +1978,6 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ──────────────────────────────────────────────
-//  DRAINWATCH LIVE WEBSOCKET CLIENT (REAL-TIME ENGINE)
-// ──────────────────────────────────────────────
-let liveWsClient = null;
-let liveVideoWsClient = null;
+/// Live data is handled separately by js/live-monitor.js.
 
-function initDrainWatchWebSocket() {
-  const wsHost = window.location.hostname || "127.0.0.1";
-  const wsPort = "8000";
-  const wsUrl = `ws://${wsHost}:${wsPort}/ws/telemetry`;
-  const videoWsUrl = `ws://${wsHost}:${wsPort}/ws/video_feed`;
-
-  console.log(`[DrainWatch WS] Menyambung ke Real-Time Hub: ${wsUrl}`);
-  try {
-    liveWsClient = new WebSocket(wsUrl);
-
-    liveWsClient.onopen = () => {
-      console.log("%c[DrainWatch WS] LIVE CONNECTED! Beralih ke data sensor real-time.", "color:#00e5ff;font-weight:bold");
-      if (DW_STATE.simTimer) clearInterval(DW_STATE.simTimer);
-      if (typeof showLiveToast === 'function') {
-        showLiveToast("⚡ Terhubung ke Hub Real-Time DrainWatch!", "success");
-      }
-    };
-
-    liveWsClient.onmessage = (event) => {
-      try {
-        const payload = JSON.parse(event.data);
-        if (payload.type === "SENSOR_UPDATE") {
-          const d = payload.data;
-          const target = SENSOR_DATA.find(s => s.id === payload.sensor_id);
-          if (target) {
-            target.level = d.water_level_cm;
-            if (d.flow_rate_m3h !== undefined) target.flow = d.flow_rate_m3h;
-            if (d.temperature_c !== undefined) target.temp = d.temperature_c;
-            if (d.ph !== undefined) target.ph = d.ph;
-            if (d.turbidity_ntu !== undefined) target.turb = d.turbidity_ntu;
-            target.status = d.status;
-            target.time = "Baru saja (Live)";
-          } else {
-            SENSOR_DATA.push({
-              id: payload.sensor_id,
-              location: d.location || `Sensor Node ${payload.sensor_id}`,
-              level: d.water_level_cm,
-              flow: d.flow_rate_m3h || 4.0,
-              blockage: 15,
-              status: d.status,
-              temp: d.temperature_c || 28.0,
-              ph: d.ph || 7.0,
-              turb: d.turbidity_ntu || 40,
-              time: "Baru saja"
-            });
-          }
-
-          filteredData = [...SENSOR_DATA];
-          if (typeof renderTable === 'function') renderTable(filteredData);
-          if (typeof updateSensorDetailCards === 'function') updateSensorDetailCards();
-          if (typeof pushChartRealtimeTick === 'function') pushChartRealtimeTick();
-          if (typeof updateOverviewCards === 'function') updateOverviewCards();
-
-          if (d.status === 'critical') {
-            if (typeof playAlarmAudio === 'function') playAlarmAudio();
-            if (typeof showLiveToast === 'function') {
-              showLiveToast(`🚨 BAHAYA: ${payload.sensor_id} mencapai ${d.water_level_cm} cm!`, 'critical');
-            }
-          }
-        } else if (payload.type === "INITIAL_SNAPSHOT") {
-          console.log("[DrainWatch WS] Snapshot awal diterima:", payload);
-          if (payload.sensors) {
-            Object.values(payload.sensors).forEach(d => {
-              const target = SENSOR_DATA.find(s => s.id === d.sensor_id);
-              if (target) {
-                target.level = d.water_level_cm;
-                target.status = d.status;
-              }
-            });
-            filteredData = [...SENSOR_DATA];
-            if (typeof renderTable === 'function') renderTable(filteredData);
-            if (typeof updateSensorDetailCards === 'function') updateSensorDetailCards();
-          }
-        }
-      } catch (err) {
-        console.error("Gagal parse pesan WS:", err);
-      }
-    };
-
-    liveWsClient.onclose = () => {
-      console.warn("[DrainWatch WS] Terputus. Menjadwalkan rekoneksi...");
-      setTimeout(initDrainWatchWebSocket, 4000);
-    };
-
-    liveWsClient.onerror = () => {
-      // Server backend mungkin belum dinyalakan, fallback ke simulasi lokal
-    };
-
-    liveVideoWsClient = new WebSocket(videoWsUrl);
-    liveVideoWsClient.onmessage = (event) => {
-      try {
-        const payload = JSON.parse(event.data);
-        if (payload.type === "CV_FRAME" && payload.frame) {
-          const img = new Image();
-          img.onload = () => {
-            const canvas = document.getElementById('camera-canvas');
-            if (canvas) {
-              const ctx = canvas.getContext('2d');
-              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            }
-          };
-          img.src = "data:image/jpeg;base64," + payload.frame;
-        }
-      } catch (err) {}
-    };
-  } catch (e) {
-    console.warn("WebSocket init error:", e);
-  }
-}
-
-window.addEventListener('load', () => {
-  setTimeout(initDrainWatchWebSocket, 800);
-});
-
+window.addEventListener('pagehide',()=>{++cameraGeneration;stopLocalMedia();});
