@@ -27,3 +27,10 @@ test('latest device record wins, missing coordinates removes marker, retained/st
 test('tile status accurately distinguishes idle/loading/ready/partial/error',()=>{
  assert.equal(mapLoadState(0,0).kind,'idle');assert.equal(mapLoadState(0,0,true).kind,'loading');assert.equal(mapLoadState(3,0).kind,'ready');assert.equal(mapLoadState(3,2).kind,'partial');assert.equal(mapLoadState(0,3).kind,'error');
 });
+
+test('backend-reported coordinates are included; disconnected or stale records remain archive markers',()=>{
+ const p=telemetryPoints([node({transport:'backend',timestamp_source:'device',disconnected:true})],now);
+ assert.equal(p.length,1);assert.equal(p[0].transport,'backend');assert.equal(p[0].stale,true);
+ assert.equal(telemetryPoints([node({transport:'backend',backend_stale:true})],now)[0].stale,true);
+ assert.equal(telemetryPoints([node({transport:'backend'})],now)[0].stale,false);
+});

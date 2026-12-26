@@ -1,0 +1,3 @@
+import {readSession,SESSION_KEY} from './local-profile-v6.js';
+const area=document.querySelector('.topbar-right');
+if(area){const email=readSession(sessionStorage,localStorage), link=document.createElement('a');link.href='/#masuk';link.className='dw-profile';link.textContent=email?'Keluar':'Masuk';link.title=email?'Profil lokal: '+email:'Masuk atau buat profil lokal';link.style.cssText='color:inherit;font-size:12px;font-weight:650;text-decoration:none;white-space:nowrap;padding:7px 12px;border-radius:99px;background:rgba(130,160,150,.15)';if(email)link.addEventListener('click',()=>sessionStorage.removeItem(SESSION_KEY));area.append(link);}

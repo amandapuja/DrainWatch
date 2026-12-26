@@ -24,7 +24,7 @@ class SensorTelemetry(BaseModel):
     ph: float | None = Field(default=None, ge=0, le=14)
     turbidity_ntu: float | None = Field(default=None, ge=0)
     # The device declares its source; transport and validation alone do not authenticate a physical measurement.
-    source: Literal["live", "simulated", "unknown"] = "unknown"
+    source: Literal["live", "simulated", "test", "unknown"] = "unknown"
     # Optional because ESP32 often has no synchronized RTC. Server records receipt time separately.
     timestamp: float | None = Field(default=None, gt=0)
 

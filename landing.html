@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#edf4f1">
+<title>DrainWatch — Pantau aliran, pahami risiko.</title>
+<meta name="description" content="Observasi drainase Bandung Raya: cuaca terkini, analisis citra, deteksi sampah dan koneksi perangkat IoT.">
+<link rel="icon" href="assets/drainwatch-logo.png">
+<link rel="stylesheet" href="css/landing-v6.css">
+</head>
+<body>
+<header class="site-header">
+<a href="/" class="brand" aria-label="DrainWatch beranda"><img src="assets/drainwatch-logo.png" alt="" width="44" height="44"><span>DrainWatch<small>URBAN WATER INTELLIGENCE</small></span></a>
+<nav aria-label="Navigasi"><a href="#fitur">Fitur</a><a href="#cara-kerja">Cara kerja</a><a class="nav-login" href="#masuk">Masuk <span>↗</span></a></nav>
+</header>
+<main>
+<section class="hero">
+<div class="hero-text"><p class="eyebrow"><span aria-hidden="true"></span> MONITORING DRAINASE DIGITAL · BANDUNG RAYA</p>
+<h1>Pantau aliran.<br><em>Pahami risiko.</em></h1>
+<p class="lead">Gabungkan citra lapangan, telemetri sensor, dan cuaca terkini dalam satu ruang kerja untuk membantu pemeriksaan saluran perkotaan.</p>
+<div class="cta"><a class="primary" href="/dashboard#overview" id="guest-link">Buka dashboard <span>→</span></a><a class="secondary" href="#masuk">Masuk ke ruang kerja</a></div>
+<div class="live-note"><span class="live-dot"></span><span id="landing-status">Menghubungkan layanan cuaca…</span></div></div>
+<figure class="hero-art"><img src="assets/landing-flow-v6.svg" width="790" height="675" alt="Ilustrasi penampang drainase kota, aliran air dan sensor pemantauan."><figcaption>01 / Sistem observasi saluran &nbsp;·&nbsp; ilustrasi konseptual</figcaption></figure>
+</section>
+<section id="fitur" class="features">
+<div class="section-intro"><p class="eyebrow">SATU PLATFORM</p><h2>Dari observasi<br>menjadi tindakan.</h2><p>Empat alur kerja terintegrasi, dengan sumber data yang dapat diperiksa.</p></div>
+<div class="feature-list">
+<a href="/dashboard#overview"><span class="num">01</span><div><h3>Peta &amp; cuaca</h3><p>Jelajahi peta dasar resmi BIG dan prakiraan Open-Meteo yang diperbarui.</p></div><span>↗</span></a>
+<a href="/dashboard#yolo"><span class="num">02</span><div><h3>Computer vision</h3><p>Deteksi kandidat sampah dengan YOLO, kotak objek, dan analisis area citra lokal.</p></div><span>↗</span></a>
+<a href="/dashboard#iot"><span class="num">03</span><div><h3>Sensor &amp; telemetri</h3><p>Sambungkan perangkat kompatibel melalui USB atau broker MQTT aman.</p></div><span>↗</span></a>
+<a href="/dashboard#backend"><span class="num">04</span><div><h3>Peringatan &amp; riwayat</h3><p>Pantau kondisi dan ambang pengukuran; bedakan data contoh dan data terukur.</p></div><span>↗</span></a>
+</div>
+</section>
+<section id="cara-kerja" class="workflow"><p class="eyebrow">CARA KERJA</p><h2>Ukur. Periksa. Tindak lanjuti.</h2><div class="flow"><article><b>01</b><h3>Kumpulkan</h3><p>Buka foto saluran atau sambungkan sensor yang tersedia.</p></article><article><b>02</b><h3>Analisis</h3><p>Periksa deteksi objek, tren level air, dan kondisi cuaca.</p></article><article><b>03</b><h3>Prioritaskan</h3><p>Gunakan indikator untuk menentukan pemeriksaan lapangan berikutnya.</p></article></div></section>
+<section id="masuk" class="signin"><div><p class="eyebrow">RUANG KERJA</p><h2>Mulai pengamatan.</h2><p>Buat profil lokal untuk mengenali ruang kerjamu pada browser ini. Atau masuk sebagai tamu untuk mencoba seluruh fitur tanpa akun.</p><p class="signin-note">Profil lokal bukan akun cloud, tidak menyinkronkan data antarperangkat. Gunakan sandi unik; tidak ada kata sandi yang dikirim ke server.</p></div><div class="auth-panel"><div class="auth-tabs"><button id="login-tab" aria-pressed="true">Masuk</button><button id="register-tab" aria-pressed="false">Buat profil</button></div><form id="local-auth"><label for="auth-email">Email</label><input type="email" id="auth-email" required autocomplete="email" placeholder="nama@email.com" maxlength="254"><label for="auth-password">Kata sandi</label><input type="password" id="auth-password" required minlength="8" maxlength="128" autocomplete="current-password" placeholder="Minimal 8 karakter, gunakan sandi unik"><button class="primary" id="auth-submit" type="submit">Masuk <span>→</span></button><p id="auth-message" role="status" aria-live="polite"></p></form><a class="guest" href="/dashboard#overview">Lanjut tanpa akun ↗</a></div></section>
+</main>
+<footer><span>DrainWatch · Telkom University · 2026</span><span>Alat pendukung pemeriksaan, bukan peringatan resmi.</span><a href="https://github.com/amandapuja/DrainWatch" target="_blank" rel="noopener">GitHub ↗</a></footer>
+<script type="module" src="js/landing-v6.js"></script>
+</body></html>

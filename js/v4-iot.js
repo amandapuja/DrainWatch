@@ -1,7 +1,8 @@
-import {TelemetryStore, LineFramer, MAX_LINE, validateMQTTConfig, toCSV} from './iot-core.js';
+import {TelemetryStore, LineFramer, MAX_LINE, validateMQTTConfig, validateBackendConfig, validateUSGSArchive, toCSV} from './iot-core.js';
 
-const SOURCE_LABEL = {live: 'Perangkat (deklarasi live)', simulated: 'Simulasi', imported: 'Impor / arsip', unknown: 'Asal belum terverifikasi'};
+const SOURCE_LABEL = {live: 'Perangkat (deklarasi live)', simulated: 'Data latihan sintetis', dataset:'Dataset terukur · arsip USGS', test: 'Uji transport (bukan lapangan)', imported: 'Impor / arsip', unknown: 'Asal belum terverifikasi'};
 const STATUS_LABEL = {normal: 'Normal contoh', warning: 'Waspada contoh', critical: 'Kritis contoh'};
+const ARCHIVE_URL = new URL('../assets/datasets/usgs-whiteoak-gage-20240502.json',import.meta.url).href;
 const MQTT_SCRIPT = new URL('./vendor/mqtt-5.10.4.min.js', import.meta.url).href;
 let mqttLoading;
 function loadMQTT() {
@@ -24,7 +25,7 @@ function fmtTime(seconds) {
   return new Intl.DateTimeFormat('id-ID', {dateStyle: 'short', timeStyle: 'medium', timeZone: 'Asia/Jakarta'}).format(new Date(seconds * 1000)) + ' WIB';
 }
 
-export function mountIoT(root, {storage, mqttLoader = loadMQTT, serialAPI = globalThis.navigator?.serial, now = () => Date.now()/1000} = {}) {
+export function mountIoT(root, {storage, mqttLoader = loadMQTT, serialAPI = globalThis.navigator?.serial, now = () => Date.now()/1000, fetchImpl = globalThis.fetch?.bind(globalThis), browserLocation = globalThis.location, backendPollMs = 5000, backendTimeoutMs = 8000, archiveLoader = null, replayIntervalMs=500} = {}) {
   if (!root) return null;
   if (root.dataset.iotMounted === 'true') return null;
   root.dataset.iotMounted = 'true';
@@ -34,33 +35,46 @@ export function mountIoT(root, {storage, mqttLoader = loadMQTT, serialAPI = glob
   const store = new TelemetryStore({storage});
   root.innerHTML = `
   <div class="iot-lab">
-    <div class="iot-topline"><div><span class="iot-kicker">AKUISISI DATA · WEB NATIVE</span><h3>IoT Observation Lab</h3><p>Hubungkan ESP32 melalui USB serial, atau gunakan broker MQTT WSS privat. Tidak perlu backend lokal untuk antarmuka ini.</p></div><span class="iot-tag">READ ONLY</span></div>
-    <div class="iot-notice"><strong>Data tidak otomatis tersedia.</strong> Sensor harus benar-benar mengirim pengukuran. Label live adalah deklarasi perangkat, bukan verifikasi lapangan; ambang 50/80 cm dan proyeksi tren hanya contoh penelitian.</div>
+    <div class="iot-topline"><div><span class="iot-kicker">AKUISISI DATA · WEB NATIVE</span><h3>IoT Observation Lab</h3><p>Hubungkan ESP32 via USB, broker MQTT WSS privat, atau backend FastAPI HTTPS yang Anda kelola. Tidak ada sensor tersambung otomatis.</p></div><span class="iot-tag">READ ONLY</span></div>
+    <div class="iot-notice"><strong>Data tidak otomatis tersedia.</strong> Hanya koneksi aktif dengan data segar yang dihitung sebagai live. Label live adalah deklarasi perangkat, bukan verifikasi lapangan. Mode uji, latihan sintetis, dan arsip terukur dipisahkan; ambang 50/80 cm dan proyeksi tren hanya contoh penelitian.</div>
     <div class="iot-controls-grid">
       <article class="iot-control-card"><h4>01 / Web Serial USB</h4><p>Chrome/Edge desktop dengan HTTPS dan kabel data USB. Firmware: 115200 baud, satu JSON per baris.</p><div class="iot-controls"><button type="button" data-iot="serial-connect" class="iot-primary">Hubungkan perangkat</button><button type="button" data-iot="serial-disconnect" disabled>Putuskan</button></div><div class="iot-state" data-iot="serial-status" role="status">Belum tersambung.</div></article>
       <article class="iot-control-card"><h4>02 / MQTT over WSS</h4><p>Broker privat dengan TLS, WebSocket, autentikasi, dan ACL baca telemetri. Tidak ada broker publik bawaan.</p>
         <form data-iot="mqtt-form" autocomplete="off"><label>URL WSS<input name="url" type="url" placeholder="wss://broker-anda:443/mqtt" required autocomplete="off" spellcheck="false"></label><label>Topik telemetri<input name="topic" type="text" value="drainwatch/sensor/+/telemetry" required autocomplete="off" spellcheck="false"></label><div class="iot-form-pair"><label>Username<input name="username" type="text" required autocomplete="off" spellcheck="false"></label><label>Password<input name="password" type="password" required autocomplete="new-password"></label></div><div class="iot-controls"><button class="iot-primary" type="submit" data-iot="mqtt-connect">Hubungkan MQTT</button><button type="button" data-iot="mqtt-disconnect" disabled>Putuskan</button></div></form><div class="iot-state" data-iot="mqtt-status" role="status">Belum tersambung. Kredensial tidak disimpan.</div></article>
+      <article class="iot-control-card"><h4>03 / Backend FastAPI HTTPS</h4><p>Opsional untuk penyimpanan historis di server milik Anda. Polling langsung setiap 5 detik ke endpoint baca /api/v1/sensors, bukan relay Vercel dan bukan broker bawaan.</p><form data-iot="backend-form" autocomplete="off"><label>Origin backend<input name="url" type="url" placeholder="https://backend-anda.example" required autocomplete="off" spellcheck="false"></label><label>Token baca (bukan token ingest)<input name="token" type="password" autocomplete="new-password" spellcheck="false"></label><div class="iot-controls"><button type="submit" data-iot="backend-connect" class="iot-primary">Hubungkan backend</button><button type="button" data-iot="backend-disconnect" disabled>Putuskan</button></div></form><div class="iot-state" data-iot="backend-status" role="status">Belum tersambung. Server privat belum dikonfigurasi.</div></article>
+      <article class="iot-control-card"><h4>04 / Rekaman pengukuran USGS</h4><p>73 sampel terukur dan Approved pada stasiun USGS-08074500 · Whiteoak Bayou, Houston, Texas, AS · 02 Mei 12:00 sampai 03 Mei 06:00 UTC 2024, interval 15 menit. Gage height (ft terhadap datum stasiun), bukan kedalaman drainase Bandung.</p><div class="iot-controls"><button type="button" class="iot-primary" data-iot="replay">Putar arsip 73 sampel</button><button type="button" data-iot="archive-load">Muat seluruh arsip</button></div><p><a href="https://waterdata.usgs.gov/monitoring-location/USGS-08074500/" target="_blank" rel="noopener noreferrer">Sumber stasiun USGS ↗</a> · <a href="${ARCHIVE_URL}" download>Unduh dataset JSON</a></p><div class="iot-state" data-iot="archive-status" role="status">Arsip asli. Belum diputar; 1 sampel/0,5 detik saat replay dipercepat. Tidak dianggap live.</div></article>
     </div>
-    <div class="iot-toolbar"><button type="button" data-iot="demo">Mulai simulasi</button><label class="iot-file-button">Impor NDJSON <input data-iot="import" type="file" accept=".ndjson,.jsonl,text/plain,application/x-ndjson"></label><button type="button" data-iot="csv" disabled>Ekspor CSV</button><button type="button" data-iot="clear" disabled>Hapus riwayat lokal</button><span data-iot="feedback" role="status"></span></div>
+    <div class="iot-toolbar"><button type="button" data-iot="demo">Mulai latihan (data sintetis)</button><label class="iot-file-button">Impor NDJSON <input data-iot="import" type="file" accept=".ndjson,.jsonl,text/plain,application/x-ndjson"></label><button type="button" data-iot="csv" disabled>Ekspor CSV</button><button type="button" data-iot="clear" disabled>Hapus riwayat lokal</button><span data-iot="feedback" role="status"></span></div>
     <div class="iot-stats-grid" data-iot="stats"></div>
     <div class="iot-table-wrap"><table class="iot-table"><thead><tr><th>Node / lokasi</th><th>Sumber & waktu</th><th>Tinggi air</th><th>Status</th><th>Tren 30 menit</th><th>Parameter tambahan</th></tr></thead><tbody data-iot="rows"></tbody></table></div>
-    <div class="iot-history-panel"><div><h4>Riwayat pengukuran</h4><label>Pilih stream <select data-iot="history-select" disabled><option value="">Belum ada riwayat</option></select></label><p data-iot="history-info">Data per sumber dan node dipisah untuk mencegah simulasi dianggap live.</p></div><div data-iot="chart" class="iot-chart" aria-label="Grafik tinggi air"></div></div>
+    <div class="iot-history-panel"><div><h4>Riwayat pengukuran</h4><label>Pilih stream <select data-iot="history-select" disabled><option value="">Belum ada riwayat</option></select></label><p data-iot="history-info">Data per sumber dan node dipisah untuk mencegah data latihan/arsip dianggap live.</p></div><div data-iot="chart" class="iot-chart" aria-label="Grafik tinggi air"></div></div>
     <div class="iot-footnote" data-iot="storage">Riwayat tersimpan di browser ini, maks. 24 stream × 80 rekaman. Tidak dikirim ke server DrainWatch.</div>
   </div>`;
   const el = name => root.querySelector(`[data-iot="${name}"]`);
   let port = null, reader = null, readerDone = null, serialGeneration = 0, serialActive = false;
   let mqttClient = null, mqttGeneration = 0, mqttActive = false;
+  let backendGeneration=0, backendSession=null, backendTimer=null, backendPolling=false;
+  const connectedTransports=new Set();
+  for(const transport of ['serial','mqtt','backend','demo'])store.setTransportOnline(transport,false);
   let demoTimer = null, renderTimer = null, demoTick = 0, selectedKey = '';
-  let invalidCount = 0;
+  let invalidCount = 0,archiveRecords=null,replayTimer=null,replayGeneration=0,archiveBusy=false;
   const feedback = msg => text(el('feedback'), msg);
   function serialStatus(value, color = '') { text(el('serial-status'), value); el('serial-status').dataset.state = color; }
   function mqttStatus(value, color = '') { text(el('mqtt-status'), value); el('mqtt-status').dataset.state = color; }
+  function backendStatus(value,color=''){text(el('backend-status'),value);el('backend-status').dataset.state=color;}
+  function connection(transport,online,{quiet=false}={}){
+    store.setTransportOnline(transport,online);
+    if(transport!=='demo'){if(online)connectedTransports.add(transport);else connectedTransports.delete(transport);}
+    if(!quiet)render();
+  }
   function updateButtons() {
     const hasSerial = Boolean(serialAPI?.requestPort) && globalThis.isSecureContext !== false;
     el('serial-connect').disabled = !hasSerial || serialActive;
     el('serial-disconnect').disabled = !serialActive;
     el('mqtt-connect').disabled = mqttActive;
     el('mqtt-disconnect').disabled = !mqttActive;
+    el('backend-connect').disabled = Boolean(backendSession) || !fetchImpl;
+    el('backend-disconnect').disabled = !backendSession;
   }
   function render() {
     const moment = now();
@@ -68,7 +82,7 @@ export function mountIoT(root, {storage, mqttLoader = loadMQTT, serialAPI = glob
     const summary = store.summary(moment);
     const stats = el('stats');
     stats.replaceChildren();
-    for (const [label, value] of [['Stream tersimpan', summary.count], ['Perangkat live (deklarasi)', summary.live], ['Simulasi aktif', summary.simulated], ['Arsip / kedaluwarsa', summary.stale], ['Kritis contoh (live)', summary.critical]]) {
+    for (const [label, value] of [['Stream tersimpan', summary.count], ['Perangkat live (deklarasi)', summary.live], ['Latihan sintetis aktif', summary.simulated],['Dataset arsip',summary.dataset], ['Uji aktif',summary.test], ['Offline',summary.offline], ['Arsip / kedaluwarsa', summary.stale], ['Kritis contoh (live)', summary.critical]]) {
       const block = document.createElement('div');
       const big = document.createElement('strong'); text(big, String(value));
       const small = document.createElement('span'); text(small, label);
@@ -76,20 +90,22 @@ export function mountIoT(root, {storage, mqttLoader = loadMQTT, serialAPI = glob
     }
     const body = el('rows'); body.replaceChildren();
     if (!rows.length) {
-      const row = document.createElement('tr'); const cell = document.createElement('td'); cell.colSpan = 6; cell.className = 'iot-empty'; text(cell, 'Belum ada pengukuran. Hubungkan perangkat / MQTT, impor arsip, atau aktifkan simulasi secara eksplisit.'); row.append(cell); body.append(row);
+      const row = document.createElement('tr'); const cell = document.createElement('td'); cell.colSpan = 6; cell.className = 'iot-empty'; text(cell, 'Belum ada pengukuran. Hubungkan perangkat / MQTT, impor arsip, putar arsip pengukuran USGS, atau pilih latihan sintetis.'); row.append(cell); body.append(row);
     }
     for (const entry of rows) {
       const r = entry.last;
+      const archive=r.source==='dataset';
       const row = document.createElement('tr');
       const add = (main, detail = '', tagClass = '') => {
         const cell = document.createElement('td'); const top = document.createElement('strong'); text(top, main); if (tagClass) top.className = tagClass;
         cell.append(top); if (detail) { const bottom = document.createElement('small'); text(bottom, detail); cell.append(bottom); } row.append(cell);
       };
       add(r.sensor_id, r.location || 'Lokasi tidak dilaporkan');
-      add(SOURCE_LABEL[r.source], `${r.transport.toUpperCase()} · ${fmtTime(r.timestamp)}${r.timestamp_source === 'browser_receipt' ? ' (waktu terima)' : ''}`);
+      add(SOURCE_LABEL[r.source], archive?`${new Date(r.timestamp*1000).toISOString().replace('T',' ').slice(0,16)} UTC · ${r.approval_status}`:`${r.transport.toUpperCase()}${r.backend_transport ? '/'+r.backend_transport.toUpperCase() : ''} · ${fmtTime(r.timestamp)}${['browser_receipt','backend_receipt'].includes(r.timestamp_source) ? ' (waktu terima)' : ''}`);
+      if(archive){add(`${r.original_value_ft} ft`,'Gage height · datum stasiun, bukan kedalaman');add('Arsip terukur USGS','Approved; bukan situasi terkini','iot-badge iot-stale');add('Tidak diterapkan','Tidak ada ambang/proyeksi banjir Bandung dari datum USGS');add('Tidak dilaporkan','Tidak ada jarak/debit/kimia buatan');body.append(row);continue;}
       add(`${finiteText(r.water_level_cm)} cm`, `Jarak ${finiteText(r.distance_cm)} cm | kapasitas ${finiteText(r.max_capacity_cm)}${r.max_capacity_cm !== null ? ' cm' : ''}`);
-      add(entry.stale ? 'Arsip / stale' : STATUS_LABEL[entry.status], entry.stale ? 'Tidak dipakai sebagai kondisi terkini' : 'Bukan peringatan resmi', `iot-badge ${entry.stale ? 'iot-stale' : `iot-${entry.status}`}`);
-      add(entry.trend.projection_cm === null ? 'Belum cukup data' : `${finiteText(entry.trend.projection_cm)} cm (ekstrapolasi)`, entry.trend.trend_cm_per_min === null ? `${entry.trend.sample_count} sampel; perlu ≥3 sepanjang ≥10 detik` : `${finiteText(entry.trend.trend_cm_per_min, 2)} cm/menit · ${entry.trend.sample_count} sampel`);
+      add(entry.offline&&!entry.stale ? 'Offline · rekaman terakhir' : entry.stale ? 'Arsip / stale' : STATUS_LABEL[entry.status], entry.offline ? 'Transport terputus / menunggu paket baru' : entry.stale ? 'Tidak dipakai sebagai kondisi terkini' : 'Bukan peringatan resmi', `iot-badge ${entry.stale||entry.offline ? 'iot-stale' : `iot-${entry.status}`}`);
+      add(entry.trend.projection_cm === null ? (entry.offline?'Offline; proyeksi dihentikan':'Belum cukup data') : `${finiteText(entry.trend.projection_cm)} cm (ekstrapolasi)`, entry.trend.trend_cm_per_min === null ? `${entry.trend.sample_count} sampel; perlu ≥3 sepanjang ≥10 detik` : `${finiteText(entry.trend.trend_cm_per_min, 2)} cm/menit · ${entry.trend.sample_count} sampel`);
       add(`pH ${finiteText(r.ph)} | Suhu ${finiteText(r.temperature_c)}${r.temperature_c !== null ? ' °C' : ''}`, `Debit ${finiteText(r.flow_rate_m3h)} | Turb. ${finiteText(r.turbidity_ntu)}`);
       body.append(row);
     }
@@ -106,21 +122,24 @@ export function mountIoT(root, {storage, mqttLoader = loadMQTT, serialAPI = glob
     select.value = selectedKey; select.disabled = !rows.length;
     renderChart(rows.find(r => r.key === selectedKey));
     root.dispatchEvent(new CustomEvent('drainwatch:iot', {detail: summary, bubbles: true}));
+    const alertDetail={channel:'browser-iot',connected:connectedTransports.size>0,connectedTransports:[...connectedTransports],streamRecords:rows.map(entry=>({id:entry.last.sensor_id,location:entry.last.location,source:entry.last.source,level:entry.last.water_level_cm,time:entry.last.timestamp,timestampSource:entry.last.timestamp_source,stale:entry.stale||entry.offline,streamKey:entry.key,status:entry.status,transport:entry.last.transport,connected:connectedTransports.has(entry.last.transport)&&!entry.offline}))};
+    globalThis.__dwAlertSensors={...(globalThis.__dwAlertSensors||{}),'browser-iot':alertDetail};
+    root.dispatchEvent(new CustomEvent('drainwatch:sensor-alerts',{bubbles:true,detail:alertDetail}));
   }
   function renderChart(entry) {
     const chart = el('chart'); chart.replaceChildren();
-    if (!entry) { text(chart, 'Grafik muncul setelah ada rekaman.'); return; }
-    const history = entry.history;
-    text(el('history-info'), `${history.length} rekaman · ${SOURCE_LABEL[entry.last.source]} · terakhir ${fmtTime(entry.last.timestamp)}`);
+    if (!entry) { text(chart, 'Grafik muncul setelah ada rekaman.');text(el('history-info'),'Data per sumber dan node dipisah untuk mencegah data latihan/arsip dianggap live.'); return; }
+    const history = entry.history, archive=entry.last.source==='dataset',unit=archive?'ft':'cm',valueOf=row=>archive?row.gage_height_ft:row.water_level_cm;
+    text(el('history-info'), `${history.length} rekaman · ${SOURCE_LABEL[entry.last.source]} · terakhir ${archive?new Date(entry.last.timestamp*1000).toISOString():fmtTime(entry.last.timestamp)}`);
     const svg = document.createElementNS('http://www.w3.org/2000/svg','svg'); svg.setAttribute('viewBox','0 0 520 150'); svg.setAttribute('role','img'); svg.setAttribute('aria-label','Tren riwayat tinggi air per stream');
-    const highest = Math.max(1, ...history.map(v=>v.water_level_cm), entry.last.max_capacity_cm || 0);
+    const highest = Math.max(1, ...history.map(valueOf), entry.last.max_capacity_cm || 0);
     const start = history[0].timestamp, span = Math.max(1, history.at(-1).timestamp - start);
-    const points=history.map((v,i)=>`${history.length===1?260:35+(v.timestamp-start)/span*450},${130-v.water_level_cm/highest*110}`);
+    const points=history.map((v,i)=>`${history.length===1?260:35+(v.timestamp-start)/span*450},${130-valueOf(v)/highest*110}`);
     const grid = document.createElementNS(svg.namespaceURI,'path'); grid.setAttribute('d','M35 20H485 M35 75H485 M35 130H485'); grid.setAttribute('class','iot-chart-grid'); svg.append(grid);
     const line = document.createElementNS(svg.namespaceURI,'polyline'); line.setAttribute('points',points.join(' ')); line.setAttribute('class','iot-chart-line'); svg.append(line);
-    if(history.length===1){const dot=document.createElementNS(svg.namespaceURI,'circle');dot.setAttribute('cx','260');dot.setAttribute('cy',String(130-history[0].water_level_cm/highest*110));dot.setAttribute('r','4');dot.setAttribute('class','iot-chart-dot');svg.append(dot);}
-    const top=document.createElementNS(svg.namespaceURI,'text');top.setAttribute('x','2');top.setAttribute('y','15');text(top,`${highest.toFixed(0)} cm`);svg.append(top);
-    const bottom=document.createElementNS(svg.namespaceURI,'text');bottom.setAttribute('x','12');bottom.setAttribute('y','145');text(bottom,'0 cm');svg.append(bottom);
+    if(history.length===1){const dot=document.createElementNS(svg.namespaceURI,'circle');dot.setAttribute('cx','260');dot.setAttribute('cy',String(130-valueOf(history[0])/highest*110));dot.setAttribute('r','4');dot.setAttribute('class','iot-chart-dot');svg.append(dot);}
+    const top=document.createElementNS(svg.namespaceURI,'text');top.setAttribute('x','2');top.setAttribute('y','15');text(top,`${highest.toFixed(0)} ${unit}`);svg.append(top);
+    const bottom=document.createElementNS(svg.namespaceURI,'text');bottom.setAttribute('x','12');bottom.setAttribute('y','145');text(bottom,`0 ${unit}`);svg.append(bottom);
     chart.append(svg);
   }
   function ingest(payload, options, {quiet = false} = {}) {
@@ -137,10 +156,10 @@ export function mountIoT(root, {storage, mqttLoader = loadMQTT, serialAPI = glob
   function ingestLine(line, options, flags = {}) {
     if (line.length > MAX_LINE) return false;
     try { return ingest(JSON.parse(line), options, flags); }
-    catch { return false; }
+    catch { invalidCount++;if(!flags.quiet)feedback(`${invalidCount} paket JSON rusak ditolak.`);return false; }
   }
   async function stopSerial(message='Serial terputus.') {
-    serialGeneration++; serialActive=false; updateButtons();
+    serialGeneration++; serialActive=false; updateButtons();connection('serial',false);
     const oldReader=reader, oldPort=port, oldDone=readerDone;
     reader=null;port=null;readerDone=null;
     try { if(oldReader) await oldReader.cancel(); } catch {/* already gone */}
@@ -162,7 +181,7 @@ export function mountIoT(root, {storage, mqttLoader = loadMQTT, serialAPI = glob
       reader=selected.readable.getReader();
       const localReader=reader, decoder=new TextDecoder(),framer=new LineFramer();
       let releaseReading; readerDone=new Promise(resolve=>{releaseReading=resolve;});
-      serialStatus('Port terbuka; menunggu JSON telemetri dari perangkat.','ready');
+      serialStatus('Port terbuka; menunggu JSON telemetri dari perangkat.','ready');connection('serial',true);
       try {
         while(generation===serialGeneration){const {value,done}=await localReader.read();if(done)break;
           for(const line of framer.push(decoder.decode(value,{stream:true}))){
@@ -178,7 +197,7 @@ export function mountIoT(root, {storage, mqttLoader = loadMQTT, serialAPI = glob
     }
   }
   function stopMQTT(message='MQTT terputus.') {
-    mqttGeneration++; mqttActive=false; const old=mqttClient;mqttClient=null;
+    mqttGeneration++; mqttActive=false; const old=mqttClient;mqttClient=null;connection('mqtt',false);
     if(old){try{old.end(true,()=>{});}catch{}}
     updateButtons();mqttStatus(message);
     const form=el('mqtt-form');form.elements.password.value='';form.elements.username.value='';
@@ -194,29 +213,85 @@ export function mountIoT(root, {storage, mqttLoader = loadMQTT, serialAPI = glob
     try{
       const mqtt=await mqttLoader();if(generation!==mqttGeneration)return;
       const requestedTopic=config.topic;
-      const client=mqtt.connect(config.url,{username:config.username,password:config.password,protocolVersion:4,connectTimeout:10000,reconnectPeriod:2500,clean:true,resubscribe:false});
+      const client=mqtt.connect(config.url,{username:config.username,password:config.password,protocolVersion:4,connectTimeout:10000,reconnectPeriod:5000,clean:true,resubscribe:false});
+      let hadSubscription=false,reconnectAttempts=0;
       config.password='';config.username=''; config=null; mqttClient=client;
       client.on('connect',()=>{if(generation!==mqttGeneration)return;
-        mqttStatus('TLS/MQTT tersambung; meminta akses topik…','pending');
+        hadSubscription=false;connection('mqtt',false);mqttStatus('TLS/MQTT tersambung; meminta akses topik…','pending');
         client.subscribe(requestedTopic,{qos:1},(err,granted)=>{
           if(generation!==mqttGeneration)return;
-          if(err || !granted?.some(g=>g.topic===requestedTopic && g.qos<128)){mqttStatus('Broker menolak akses topik telemetri.','error');return;}
-          mqttStatus('MQTT tersambung · menunggu pesan telemetri.','ready');
+          if(err || !granted?.some(g=>g.topic===requestedTopic && g.qos<128)){stopMQTT('Broker menolak akses topik telemetri. Periksa ACL dan sambungkan kembali.');mqttStatus('Broker menolak akses topik telemetri.','error');return;}
+          hadSubscription=true;reconnectAttempts=0;connection('mqtt',true);mqttStatus('MQTT tersambung · menunggu pesan telemetri.','ready');
         });
       });
-      client.on('message',(topic,message,packet)=>{if(generation!==mqttGeneration || message.length>MAX_LINE || (!requestedTopic.includes('+') && topic!==requestedTopic))return;
+      client.on('message',(topic,message,packet)=>{if(generation!==mqttGeneration || !hadSubscription || message.length>MAX_LINE || (!requestedTopic.includes('+') && topic!==requestedTopic))return;
         const data=new TextDecoder().decode(message);
         if(ingestLine(data,{transport:'mqtt',topic,retained:packet?.retain===true}))mqttStatus(packet?.retain?'MQTT tersambung · arsip retained diterima.':'MQTT tersambung · paket diterima.','ready');
       });
-      client.on('reconnect',()=>{if(generation===mqttGeneration)mqttStatus('Broker belum terhubung; mencoba ulang…','pending');});
-      client.on('offline',()=>{if(generation===mqttGeneration)mqttStatus('Broker offline; data terakhir dapat kedaluwarsa.','error');});
-      client.on('close',()=>{if(generation===mqttGeneration)mqttStatus('Koneksi broker terputus; belum ada data baru.','error');});
-      client.on('error',()=>{if(generation===mqttGeneration)mqttStatus('Koneksi WSS gagal (broker/TLS/autentikasi/topik). Cek konfigurasi atau putuskan.','error');});
+      client.on('reconnect',()=>{if(generation!==mqttGeneration)return;hadSubscription=false;connection('mqtt',false);if(++reconnectAttempts>6){stopMQTT('Broker belum tersedia setelah enam percobaan. Sambungkan kembali secara manual.');return;}mqttStatus('Broker belum terhubung; mencoba ulang…','pending');});
+      client.on('offline',()=>{if(generation===mqttGeneration){hadSubscription=false;connection('mqtt',false);mqttStatus('Broker offline; rekaman terakhir tidak dihitung live.','error');}});
+      client.on('close',()=>{if(generation===mqttGeneration){hadSubscription=false;connection('mqtt',false);mqttStatus('Koneksi broker terputus; rekaman terakhir offline.','error');}});
+      client.on('error',error=>{if(generation!==mqttGeneration)return;hadSubscription=false;connection('mqtt',false);if([4,5,134,135].includes(error?.code)){stopMQTT('Broker menolak autentikasi. Periksa kredensial.');mqttStatus('Autentikasi broker gagal.','error');return;}mqttStatus('Koneksi WSS gagal (broker/TLS/autentikasi/topik). Cek konfigurasi atau putuskan.','error');});
     }catch{if(config){config.password='';config.username='';}if(generation===mqttGeneration){stopMQTT('MQTT tidak tersambung. Pustaka atau jaringan tidak tersedia.');mqttStatus('MQTT tidak tersambung. Pustaka atau jaringan tidak tersedia.','error');}}
   }
-  function demoSample(){demoTick++;const level=Number((48+12*Math.sin(demoTick/6)).toFixed(1));ingest({sensor_id:'DEMO-01',location:'Lokasi fiktif untuk simulasi',source:'simulated',distance_cm:Number((120-level).toFixed(1)),water_level_cm:level,max_capacity_cm:120},{transport:'demo'});}
-  function toggleDemo(){if(demoTimer){clearInterval(demoTimer);demoTimer=null;text(el('demo'),'Mulai simulasi');feedback('Simulasi dihentikan. Rekaman tetap berlabel simulasi.');return;}
-    demoSample();demoTimer=setInterval(demoSample,2000);text(el('demo'),'Hentikan simulasi');}
+  async function readBoundedJSON(response){
+    const type=(response.headers?.get('content-type')||'').toLowerCase();if(!type.includes('application/json'))throw new Error('Endpoint tidak mengembalikan JSON');
+    const max=1_000_000, declared=response.headers?.get('content-length');if(declared&&Number(declared)>max)throw new Error('Respons backend terlalu besar');
+    if(!response.body?.getReader){const value=await response.text();if(value.length>max)throw new Error('Respons backend terlalu besar');return JSON.parse(value);}
+    const localReader=response.body.getReader(), decoder=new TextDecoder();let size=0,content='';
+    try{while(true){const {value,done}=await localReader.read();if(done)break;size+=value.byteLength;if(size>max){await localReader.cancel();throw new Error('Respons backend terlalu besar');}content+=decoder.decode(value,{stream:true});}content+=decoder.decode();return JSON.parse(content);}finally{localReader.releaseLock();}
+  }
+  function stopBackend(message='Backend HTTP terputus.'){
+    backendGeneration++;const old=backendSession;backendSession=null;backendPolling=false;clearInterval(backendTimer);backendTimer=null;
+    if(old){old.abort.abort();old.token='';}connection('backend',false);updateButtons();backendStatus(message);el('backend-form').elements.token.value='';
+  }
+  async function pollBackend(generation){
+    if(!backendSession||generation!==backendGeneration||backendPolling)return;
+    const session=backendSession;backendPolling=true;const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),backendTimeoutMs);const abort=()=>controller.abort();session.abort.signal.addEventListener('abort',abort,{once:true});
+    try{
+      const headers={Accept:'application/json'};if(session.token)headers['X-DrainWatch-Read-Token']=session.token;
+      const response=await fetchImpl(session.origin+'/api/v1/sensors',{method:'GET',cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal,headers});
+      if(response.status===401||response.status===403){if(generation===backendGeneration){stopBackend('Token baca ditolak. Periksa token backend.');backendStatus('Autentikasi pembaca gagal.','error');}return;}
+      if(!response.ok)throw new Error('HTTP '+response.status);
+      const payload=await readBoundedJSON(response);
+      if(generation!==backendGeneration)return;
+      if(!payload||Array.isArray(payload)||typeof payload!=='object'||Object.keys(payload).length>200)throw new Error('Format atau ukuran snapshot tidak valid');
+      connection('backend',true,{quiet:true});
+      let accepted=0,invalid=0;const present=new Set();
+      for(const [id,raw] of Object.entries(payload)){
+        if(!raw||raw.sensor_id!==id){invalid++;continue;}
+        try{const {row,inserted}=store.ingest(raw,{transport:'backend',now:now()});present.add(store.key(row));if(inserted)accepted++;}catch{invalid++;}
+      }
+      store.markMissingTransportRows('backend',present);
+      backendStatus(`Backend terhubung · ${present.size} stream diterima (${accepted} baru)${invalid?` · ${invalid} ditolak`:''}. ${fmtTime(now())}`,'ready');render();
+    }catch(error){if(generation===backendGeneration){connection('backend',false);backendStatus(`Backend offline (${error.name==='AbortError'?'waktu habis': 'HTTP/CORS/TLS/format gagal'}). Rekaman lama tidak dihitung live; polling akan mencoba ulang.`,'error');}}
+    finally{clearTimeout(timeout);session.abort.signal.removeEventListener('abort',abort);if(generation===backendGeneration)backendPolling=false;}
+  }
+  function startBackend(event){event.preventDefault();if(backendSession||!fetchImpl)return;const form=el('backend-form');let config;
+    try{config=validateBackendConfig({url:form.elements.url.value.trim(),token:form.elements.token.value},browserLocation);}catch(error){backendStatus(error.message,'error');return;}
+    form.elements.token.value='';backendSession={...config,abort:new AbortController()};config.token='';const generation=++backendGeneration;
+    updateButtons();connection('backend',false);backendStatus('Menghubungkan ke backend HTTPS…','pending');pollBackend(generation);backendTimer=setInterval(()=>pollBackend(generation),Math.max(1000,backendPollMs));
+  }
+  function demoSample(){demoTick++;const level=Number((48+12*Math.sin(demoTick/6)).toFixed(1));ingest({sensor_id:'DEMO-01',location:'Lokasi fiktif untuk latihan sintetis',source:'simulated',distance_cm:Number((120-level).toFixed(1)),water_level_cm:level,max_capacity_cm:120},{transport:'demo'});}
+  function toggleDemo(){if(demoTimer){clearInterval(demoTimer);demoTimer=null;connection('demo',false);text(el('demo'),'Mulai latihan (data sintetis)');feedback('Latihan dihentikan. Rekaman tetap berlabel data sintetis.');return;}
+    connection('demo',true);demoSample();demoTimer=setInterval(demoSample,2000);text(el('demo'),'Hentikan latihan');}
+  async function loadArchive(){
+    if(archiveRecords)return archiveRecords;
+    const value=archiveLoader?await archiveLoader():await fetchImpl(ARCHIVE_URL,{credentials:'omit',cache:'force-cache'}).then(response=>{if(!response.ok)throw new Error('Arsip lokal tidak tersedia');return response.json();});
+    archiveRecords=validateUSGSArchive(value);return archiveRecords;
+  }
+  function stopReplay(message='Replay dijeda. Waktu rekaman asli tetap dipertahankan.'){
+    replayGeneration++;if(replayTimer){clearInterval(replayTimer);replayTimer=null;}archiveBusy=false;el('replay').disabled=false;el('archive-load').disabled=false;text(el('replay'),'Putar arsip 73 sampel');text(el('archive-status'),message);
+  }
+  async function beginArchive(play){
+    if(replayTimer){stopReplay();return;}
+    if(archiveBusy)return;archiveBusy=true;const generation=++replayGeneration;el('replay').disabled=true;el('archive-load').disabled=true;text(el('archive-status'),'Memuat arsip lokal terukur USGS…');
+    try{const records=await loadArchive();if(generation!==replayGeneration)return;store.clearSource('dataset');selectedKey='dataset:USGS-08074500';let index=0;
+      const add=()=>{const row=records[index++];store.ingest(row,{transport:'dataset',now:now()});render();text(el('archive-status'),`${index}/${records.length} pengukuran asli USGS · ${row.original_value_ft} ft · ${new Date(row.timestamp*1000).toISOString()} · bukan live Bandung.`);};
+      if(!play){while(index<records.length){store.ingest(records[index++],{transport:'dataset',now:now()});}render();stopReplay(`${records.length} pengukuran Approved dimuat. Arsip gage height USGS, bukan data drainase Bandung.`);return;}
+      archiveBusy=false;el('replay').disabled=false;text(el('replay'),'Hentikan replay');add();replayTimer=setInterval(()=>{if(generation!==replayGeneration)return;add();if(index>=records.length)stopReplay(`Replay selesai · ${records.length} pengukuran Approved USGS. Tidak ada klaim kondisi terkini.`);},Math.max(50,replayIntervalMs));
+    }catch{if(generation===replayGeneration)stopReplay('Arsip USGS tidak dapat dimuat/validasi. Tidak dibuat data pengganti.');}
+  }
   async function importFile(event){const file=event.target.files?.[0];event.target.value='';if(!file)return;
     if(file.size>1_000_000){feedback('Arsip terlalu besar (maks. 1 MB).');return;}
     try{const lines=(await file.text()).split(/\r?\n/).filter(line=>line.trim());if(lines.length>500){feedback('Arsip dibatasi 500 baris NDJSON.');return;}
@@ -225,10 +300,12 @@ export function mountIoT(root, {storage, mqttLoader = loadMQTT, serialAPI = glob
     }catch{feedback('Arsip tidak dapat dibaca.');}}
   function downloadCSV(){const file=new Blob([toCSV(store.rows())],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(file);const a=document.createElement('a');a.href=url;a.download='drainwatch-iot-history.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
   const clearHistory=()=>{if(globalThis.confirm?.('Hapus seluruh riwayat IoT yang tersimpan di browser ini?')){store.clear();feedback('Riwayat lokal dihapus.');render();}};
-  el('serial-connect').addEventListener('click',startSerial);el('serial-disconnect').addEventListener('click',()=>stopSerial());el('mqtt-form').addEventListener('submit',startMQTT);el('mqtt-disconnect').addEventListener('click',()=>stopMQTT());el('demo').addEventListener('click',toggleDemo);el('import').addEventListener('change',importFile);el('csv').addEventListener('click',downloadCSV);el('clear').addEventListener('click',clearHistory);el('history-select').addEventListener('change',event=>{selectedKey=event.target.value;render();});
+  el('serial-connect').addEventListener('click',startSerial);el('serial-disconnect').addEventListener('click',()=>stopSerial());el('mqtt-form').addEventListener('submit',startMQTT);el('mqtt-disconnect').addEventListener('click',()=>stopMQTT());el('backend-form').addEventListener('submit',startBackend);el('backend-disconnect').addEventListener('click',()=>stopBackend());el('demo').addEventListener('click',toggleDemo);el('replay').addEventListener('click',()=>beginArchive(true));el('archive-load').addEventListener('click',()=>beginArchive(false));el('import').addEventListener('change',importFile);el('csv').addEventListener('click',downloadCSV);el('clear').addEventListener('click',clearHistory);el('history-select').addEventListener('change',event=>{selectedKey=event.target.value;render();});
   if(!serialAPI?.requestPort || globalThis.isSecureContext===false)serialStatus('Web Serial tidak tersedia pada browser/perangkat ini. Gunakan Chrome/Edge desktop dengan HTTPS atau MQTT WSS.','error');
+  const pageHide=()=>{stopSerial();stopMQTT();stopBackend();if(replayTimer||archiveBusy)stopReplay();if(demoTimer){clearInterval(demoTimer);demoTimer=null;connection('demo',false);}};
+  globalThis.addEventListener?.('pagehide',pageHide);
   updateButtons();render();renderTimer=setInterval(render,5000);
-  return {store, render, destroy(){clearInterval(renderTimer);if(demoTimer)clearInterval(demoTimer);stopSerial();stopMQTT();delete root.dataset.iotMounted;}};
+  return {store, render, destroy(){clearInterval(renderTimer);globalThis.removeEventListener?.('pagehide',pageHide);pageHide();delete root.dataset.iotMounted;}};
 }
 
 // Independent module, loaded as type=module by the dashboard; no network connection on startup.

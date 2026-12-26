@@ -1,0 +1,5 @@
+const status=document.querySelector('#platform-status'),detail=document.querySelector('#platform-detail'),refresh=document.querySelector('#platform-refresh');
+if(status&&detail&&refresh){
+ async function check(){refresh.disabled=true;status.textContent='Memeriksa server web…';try{const r=await fetch('/api/health',{cache:'no-store',signal:AbortSignal.timeout(10000)});const d=await r.json();if(!r.ok||d.status!=='online'||d.scope!=='serverless_liveness')throw Error('Layanan tidak tersedia');status.textContent='Server web terhubung';detail.textContent='Vercel · DrainWatch '+d.version+' · respons '+new Date(d.timestamp).toLocaleTimeString('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' WIB. Telemetri perangkat dan worker Python membutuhkan koneksi terpisah.';}catch{status.textContent='Server web belum dapat dihubungi';detail.textContent='Periksa koneksi internet dan coba lagi. Status perangkat tidak disimpulkan dari server web.';}finally{refresh.disabled=false;}}
+ refresh.addEventListener('click',check);check();setInterval(check,60000);
+}

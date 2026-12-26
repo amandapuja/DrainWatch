@@ -1,0 +1,455 @@
+{
+  "dataset_id": "USGS-08074500-00065-20240502T12Z",
+  "provider": "U.S. Geological Survey (USGS)",
+  "station_id": "USGS-08074500",
+  "station_name": "Whiteoak Bayou at Houston, TX, USA",
+  "parameter_code": "00065",
+  "measurement": "Gage height relative to station datum (not channel depth)",
+  "unit": "ft",
+  "source_url": "https://api.waterdata.usgs.gov/ogcapi/v1/collections/continuous/items?f=json&monitoring_location_id=USGS-08074500&parameter_code=00065&datetime=2024-05-02T12%3A00%3A00Z%2F2024-05-03T06%3A00%3A00Z&limit=100",
+  "station_url": "https://waterdata.usgs.gov/monitoring-location/USGS-08074500/",
+  "license": "USGS-produced data, U.S. public domain; credit USGS",
+  "license_url": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+  "retrieved_at": "2026-12-26T03:48:51.075124Z",
+  "source_response_sha256": "c6d37b5f0a651ff35723bd46cd50e3560f86a8b530b07962a30d4109ef029d18",
+  "records": [
+    {
+      "time": "2024-05-02T12:00:00+00:00",
+      "value_ft": "7.89",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T12:15:00+00:00",
+      "value_ft": "7.93",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T12:30:00+00:00",
+      "value_ft": "7.96",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T12:45:00+00:00",
+      "value_ft": "8.01",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T13:00:00+00:00",
+      "value_ft": "8.02",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T13:15:00+00:00",
+      "value_ft": "8.06",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T13:30:00+00:00",
+      "value_ft": "8.08",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T13:45:00+00:00",
+      "value_ft": "8.12",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T14:00:00+00:00",
+      "value_ft": "8.11",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T14:15:00+00:00",
+      "value_ft": "8.18",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T14:30:00+00:00",
+      "value_ft": "8.15",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T14:45:00+00:00",
+      "value_ft": "8.20",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T15:00:00+00:00",
+      "value_ft": "8.20",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T15:15:00+00:00",
+      "value_ft": "8.22",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T15:30:00+00:00",
+      "value_ft": "8.21",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T15:45:00+00:00",
+      "value_ft": "8.16",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T16:00:00+00:00",
+      "value_ft": "8.16",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T16:15:00+00:00",
+      "value_ft": "8.16",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T16:30:00+00:00",
+      "value_ft": "8.62",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T16:45:00+00:00",
+      "value_ft": "9.41",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T17:00:00+00:00",
+      "value_ft": "11.33",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T17:15:00+00:00",
+      "value_ft": "14.05",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T17:30:00+00:00",
+      "value_ft": "15.99",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T17:45:00+00:00",
+      "value_ft": "16.77",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T18:00:00+00:00",
+      "value_ft": "17.18",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T18:15:00+00:00",
+      "value_ft": "17.69",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T18:30:00+00:00",
+      "value_ft": "18.18",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T18:45:00+00:00",
+      "value_ft": "18.75",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T19:00:00+00:00",
+      "value_ft": "19.11",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T19:15:00+00:00",
+      "value_ft": "19.94",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T19:30:00+00:00",
+      "value_ft": "20.80",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T19:45:00+00:00",
+      "value_ft": "21.23",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T20:00:00+00:00",
+      "value_ft": "21.31",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T20:15:00+00:00",
+      "value_ft": "21.51",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T20:30:00+00:00",
+      "value_ft": "21.22",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T20:45:00+00:00",
+      "value_ft": "21.01",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T21:00:00+00:00",
+      "value_ft": "20.66",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T21:15:00+00:00",
+      "value_ft": "20.46",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T21:30:00+00:00",
+      "value_ft": "20.02",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T21:45:00+00:00",
+      "value_ft": "19.63",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T22:00:00+00:00",
+      "value_ft": "19.32",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T22:15:00+00:00",
+      "value_ft": "18.83",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T22:30:00+00:00",
+      "value_ft": "18.28",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T22:45:00+00:00",
+      "value_ft": "17.84",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T23:00:00+00:00",
+      "value_ft": "17.40",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T23:15:00+00:00",
+      "value_ft": "16.98",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T23:30:00+00:00",
+      "value_ft": "16.56",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-02T23:45:00+00:00",
+      "value_ft": "16.24",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-03T00:00:00+00:00",
+      "value_ft": "15.90",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-03T00:15:00+00:00",
+      "value_ft": "15.62",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-03T00:30:00+00:00",
+      "value_ft": "15.46",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-03T00:45:00+00:00",
+      "value_ft": "15.16",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-03T01:00:00+00:00",
+      "value_ft": "15.06",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-03T01:15:00+00:00",
+      "value_ft": "14.95",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-03T01:30:00+00:00",
+      "value_ft": "14.76",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-03T01:45:00+00:00",
+      "value_ft": "14.53",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-03T02:00:00+00:00",
+      "value_ft": "14.34",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-03T02:15:00+00:00",
+      "value_ft": "14.19",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-03T02:30:00+00:00",
+      "value_ft": "13.97",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-03T02:45:00+00:00",
+      "value_ft": "13.83",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-03T03:00:00+00:00",
+      "value_ft": "13.76",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-03T03:15:00+00:00",
+      "value_ft": "13.58",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-03T03:30:00+00:00",
+      "value_ft": "13.45",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-03T03:45:00+00:00",
+      "value_ft": "13.34",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-03T04:00:00+00:00",
+      "value_ft": "13.30",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-03T04:15:00+00:00",
+      "value_ft": "13.18",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-03T04:30:00+00:00",
+      "value_ft": "13.09",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-03T04:45:00+00:00",
+      "value_ft": "12.95",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-03T05:00:00+00:00",
+      "value_ft": "12.85",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-03T05:15:00+00:00",
+      "value_ft": "12.71",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-03T05:30:00+00:00",
+      "value_ft": "12.61",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-03T05:45:00+00:00",
+      "value_ft": "12.54",
+      "approval_status": "Approved",
+      "qualifier": null
+    },
+    {
+      "time": "2024-05-03T06:00:00+00:00",
+      "value_ft": "12.44",
+      "approval_status": "Approved",
+      "qualifier": null
+    }
+  ]
+}

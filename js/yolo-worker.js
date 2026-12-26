@@ -1,9 +1,10 @@
 import { GENERAL_MODEL, ORT_BASE, ORT_FALLBACK_BASE, verifyModel, mergeTileDetections } from './yolo-core.js';
 import { TRASH_MODEL } from './trash-model.js';
+import { readVerifiedModelCache, writeVerifiedModelCache } from './model-cache.js';
 
 const MODELS = { general: GENERAL_MODEL, trash: TRASH_MODEL };
 const RUNTIME_BASES = [new URL('./vendor/ort/', import.meta.url).href, ORT_BASE, ORT_FALLBACK_BASE];
-let activeRuntime = null, activeSession = null, activeModelId = null;
+let activeRuntime = null, activeSession = null, activeModelId = null, activeModelSource = null;
 function progress(id, phase, message, percent = null) { self.postMessage({ type:'progress', id, phase, message, percent }); }
 function timeout(promise, ms, message) {
   let timer; return Promise.race([promise, new Promise((_,reject) => { timer=setTimeout(()=>reject(new Error(message)),ms); })]).finally(()=>clearTimeout(timer));
@@ -36,17 +37,36 @@ async function fetchModel(spec, id) {
         } finally { reader.releaseLock(); }
       } else bytes=await response.arrayBuffer();
       progress(id,'model-verify','Memeriksa SHA-256 bobot model…');
-      return await verifyModel(bytes,globalThis.crypto,spec);
+      await verifyModel(bytes,globalThis.crypto,spec);
+      const source = new URL(url).origin===self.location.origin ? 'site-hosted' : 'publisher-download';
+      return {bytes,source};
     } catch (error) { controller.abort(); errors.push(error?.name==='AbortError'?'waktu unduh habis':error?.message||'unduhan gagal'); }
     finally { clearTimeout(timer); }
   }
   throw new Error(`Bobot model tidak berhasil diunduh dan diverifikasi (${errors.join('; ')}).`);
 }
 
-async function createSession(spec, id) {
-  if (activeSession && activeModelId===spec.id) { progress(id,'model-ready',`${spec.label} sudah dimuat di perangkat.`); return activeSession; }
-  if (activeSession) { try { await activeSession.release?.(); } catch {} activeSession=null; activeModelId=null; }
-  const bytes=await fetchModel(spec,id);
+async function obtainModel(spec,id,manualBytes) {
+  if (manualBytes!==undefined && manualBytes!==null) {
+    progress(id,'model-verify','Memeriksa SHA-256 berkas ONNX lokal…');
+    await verifyModel(manualBytes,globalThis.crypto,spec);
+    const saved=await timeout(writeVerifiedModelCache(spec,manualBytes),8000,'Cache lokal lambat').catch(()=>false);
+    progress(id,'model-cache',saved?'Bobot ONNX lokal terverifikasi dan tersimpan di cache perangkat.':'Bobot ONNX lokal terverifikasi; cache tidak tersedia, tetap dapat digunakan di tab ini.');
+    return {bytes:manualBytes,source:'local-import'};
+  }
+  progress(id,'model-cache','Memeriksa cache bobot terverifikasi di perangkat…');
+  const cached=await timeout(readVerifiedModelCache(spec),8000,'Cache lokal lambat').catch(()=>null);
+  if(cached){progress(id,'model-cache','Menggunakan bobot cache yang lolos SHA-256. Tidak perlu unduh ulang.',100);return {bytes:cached,source:'verified-cache'};}
+  const loaded=await fetchModel(spec,id);
+  const saved=await timeout(writeVerifiedModelCache(spec,loaded.bytes),8000,'Cache lokal lambat').catch(()=>false);
+  progress(id,'model-cache',saved?'Bobot terverifikasi tersimpan di cache browser.':'Bobot terverifikasi telah dimuat; cache tidak tersedia.');
+  return loaded;
+}
+
+async function createSession(spec, id, manualBytes) {
+  if (activeSession && activeModelId===spec.id) { if(manualBytes)await verifyModel(manualBytes,globalThis.crypto,spec);progress(id,'model-ready',`${spec.label} sudah dimuat dan terverifikasi di perangkat.`); return activeSession; }
+  if (activeSession) { try { await activeSession.release?.(); } catch {} activeSession=null; activeModelId=null;activeModelSource=null; }
+  const {bytes,source}=await obtainModel(spec,id,manualBytes);
   let errors=[];
   // Reuse a known working runtime, then try same origin and two version-pinned CDNs.
   const choices=activeRuntime ? [activeRuntime.base,...RUNTIME_BASES.filter(b=>b!==activeRuntime.base)] : RUNTIME_BASES;
@@ -59,7 +79,7 @@ async function createSession(spec, id) {
       progress(id,'runtime-init','Memuat model terverifikasi di WebAssembly…');
       const session=await timeout(ort.InferenceSession.create(bytes,{executionProviders:['wasm'],graphOptimizationLevel:'all'}),55_000,'Inisialisasi WebAssembly terlalu lama');
       if (session.inputNames.length!==1 || session.outputNames.length!==1) { await session.release?.(); throw new Error('Antarmuka model tidak sesuai.'); }
-      activeRuntime={base,ort}; activeSession=session; activeModelId=spec.id; return session;
+      activeRuntime={base,ort}; activeSession=session; activeModelId=spec.id; activeModelSource=source; return session;
     } catch(error) { errors.push(error?.message||'runtime gagal'); if(activeRuntime?.base===base) activeRuntime=null; }
   }
   throw new Error(`Runtime ONNX/WebAssembly tidak siap (${errors.join('; ')}).`);
@@ -68,13 +88,13 @@ async function createSession(spec, id) {
 let busy=false;
 self.onmessage=async ({data}) => {
   if (!data || data.type!=='analyze') return;
-  const {id,rgba,width,height,threshold,modelId='general',tiles}=data;
+  const {id,rgba,width,height,threshold,modelId='general',tiles,manualModelBytes}=data;
   const spec=MODELS[modelId];
   if (busy) { self.postMessage({type:'error',id,phase:'worker',message:'Inferensi lain sedang berjalan.'}); return; }
   if (!spec) { self.postMessage({type:'error',id,phase:'model',message:'Pilihan model tidak tersedia.'}); return; }
   busy=true; let input, result, phase='model-load';
   try {
-    const session=await createSession(spec,id);
+    const session=await createSession(spec,id,manualModelBytes);
     const passes=Array.isArray(tiles)&&tiles.length ? tiles : [{rgba,x:0,y:0,width,height}];
     if(passes.length>5 || passes.some(t=>![t.x,t.y,t.width,t.height].every(Number.isFinite)||t.x<0||t.y<0||t.width<=0||t.height<=0||t.x+t.width>width||t.y+t.height>height))throw new Error('Area crop tidak valid.');
     let inferenceMs=0;const all=[];
@@ -91,7 +111,7 @@ self.onmessage=async ({data}) => {
     }
     progress(id,'postprocess','Menggabungkan kotak berdasarkan confidence dan NMS…');
     const detections=passes.length>1?mergeTileDetections(all):all;
-    self.postMessage({type:'result',id,detections,inferenceMs,threshold,model:spec.label,modelId:spec.id,passes:passes.length});
+    self.postMessage({type:'result',id,detections,inferenceMs,threshold,model:spec.label,modelId:spec.id,modelSource:activeModelSource,passes:passes.length});
   } catch(error) {
     self.postMessage({type:'error',id,phase,message:error?.message||'Runtime atau model YOLO tidak tersedia.'});
   } finally { input?.dispose?.(); if(result) Object.values(result).forEach(t=>t?.dispose?.()); busy=false; }

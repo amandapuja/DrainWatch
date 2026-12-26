@@ -1,0 +1,7 @@
+Photo: Plastic bottles and fallen leaves collect in a shallow stream among rocks.jpg
+Author: Shixart1985 (Wikimedia Commons)
+Source: https://commons.wikimedia.org/wiki/File:Plastic_bottles_and_fallen_leaves_collect_in_a_shallow_stream_among_rocks.jpg
+License: Creative Commons Attribution 2.0 Generic (https://creativecommons.org/licenses/by/2.0/)
+Description: Two discarded plastic bottles among leaves and stones in shallow stream water.
+This local demonstration asset is a 960 × 1280 JPEG Wikimedia thumbnail (resized by Wikimedia). No annotations are baked into the image.
+The photo is not a DrainWatch field measurement or independently annotated model validation dataset. Model material labels may be incorrect; manual inspection is required.

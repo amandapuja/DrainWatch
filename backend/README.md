@@ -78,3 +78,7 @@ PYTHONPATH=backend python -m unittest discover -s backend/tests -v
 ```
 
 Tests intentionally use in-memory or temporary SQLite, synthetic measurements, a mocked local transport, and no real pump or device. They cover auth, invalid payloads, missing data, source isolation, duplicate and stale readings, risk calculation, database persistence, WebSocket telemetry and CV relays, and pump disabled by default.
+
+## V6 remote read security
+
+Remote `/api/v1/health`, `/api/v1/sensors`, history and risk require the header `X-DrainWatch-Read-Token` matching `TELEMETRY_READ_TOKEN`. Without that env setting only loopback clients may read; Docker host-to-container traffic is not loopback, so configure a private read token before running Compose and the browser reader. Set `DRAINWATCH_ALLOWED_ORIGINS` to the exact deployed web origin. Browser V6 IoT supports read-only authenticated HTTPS polling; it does not expose or persist the token. Secure public deployment needs an external HTTPS host, authenticated MQTT or device ingestion, persistent SQLite volume, and authorization/retention/backup planning. WebSocket read endpoints also require the configured header when token set; browser legacy panel must use REST instead of placing tokens in WS URLs. Hardware remains unconnected unless the operator explicitly configures it. `source=test` is an explicit transport check, not physical telemetry, and is excluded from live alert counts.

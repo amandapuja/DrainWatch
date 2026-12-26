@@ -1,0 +1,7 @@
+Photo: Plastic persistence.jpg
+Author: Arm.434 (Wikimedia Commons), Apurba Rajib Malaker
+Source: https://commons.wikimedia.org/wiki/File:Plastic_persistence.jpg
+License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
+Description: One discarded plastic bottle floating in a freshwater pond, Ramna Park, Dhaka.
+This local demonstration asset is a 960 × 640 JPEG Wikimedia thumbnail; no boxes or annotations are baked into it.
+The photo is not a DrainWatch field measurement or an independent model-accuracy dataset.

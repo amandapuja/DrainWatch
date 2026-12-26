@@ -8,7 +8,7 @@ export function unixSeconds(value) {
   if (typeof value === 'string' && value.trim()) { const parsed = Date.parse(value); return Number.isFinite(parsed) ? parsed / 1000 : null; }
   return null;
 }
-export function normalizeSource(source) { return source === 'live' || source === 'simulated' ? source : 'unknown'; }
+export function normalizeSource(source) { return source === 'live' || source === 'simulated' || source === 'test' ? source : 'unknown'; }
 export function normalizeReading(raw, id = '', now = Date.now()/1000) {
   if (!raw || typeof raw !== 'object') return null;
   const sensorId = String(raw.sensor_id || id);

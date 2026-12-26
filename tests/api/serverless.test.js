@@ -133,18 +133,10 @@ test('weather timeout is marked unavailable, not as fake healthy weather', async
   assert.equal(res.body.current, null);
 });
 
-test('fixed sensors clearly identified as demo and no measurement timestamps are added', () => {
-  const res = mockRes();
-  sensors({ method: 'GET' }, res);
-  assert.equal(res.code, 200);
-  assert.equal(res.body.data_mode, 'demo');
-  assert.equal(res.body.source, 'simulated');
-  assert.equal(res.body.timestamp, null);
-  assert.equal(res.body.sensors.length, 15);
-  assert.ok(res.body.sensors.every(s => s.source === 'simulated' && s.timestamp === null));
-  assert.ok(res.body.sensors.every(s => /demo/i.test(s.time)));
-  assert.equal(res.body.summary.total_sensors, 15);
-  assert.equal(res.body.summary.critical_count + res.body.summary.warning_count + res.body.summary.normal_count, 15);
+test('serverless sensors unconfigured by default; synthetic training is explicit',()=>{
+  const res=mockRes();sensors({method:'GET'},res);
+  assert.equal(res.code,200);assert.equal(res.body.status,'unconfigured');assert.equal(res.body.data_mode,'none');assert.equal(res.body.source,null);assert.deepEqual(res.body.sensors,[]);assert.equal(res.body.timestamp,null);
+  sensors({method:'GET',query:{mode:'training'}},res);assert.equal(res.body.data_mode,'training');assert.equal(res.body.source,'simulated');assert.equal(res.body.sensors.length,3);assert.ok(res.body.sensors.every(s=>s.id.startsWith('TRAINING-')&&s.timestamp===null));
 });
 
 test('serverless health checks liveness only, not actual hardware or ML', () => {
@@ -152,7 +144,7 @@ test('serverless health checks liveness only, not actual hardware or ML', () => 
   health({ method: 'GET' }, res);
   assert.equal(res.code, 200);
   assert.equal(res.body.scope, 'serverless_liveness');
-  assert.equal(res.body.features.sensors.status, 'demo_only');
+  assert.equal(res.body.features.sensors.status, 'external_connection_required');
   assert.ok(Object.values(res.body.features).every(v => v.checked === false));
 });
 

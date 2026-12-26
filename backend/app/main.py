@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import urlparse
 
-from fastapi import FastAPI, Header, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -58,6 +58,15 @@ def require_ingest(request: Request, token: str | None):
         raise HTTPException(status_code=401, detail='Remote ingest requires TELEMETRY_INGEST_TOKEN')
 
 
+def require_read(request: Request, x_drainwatch_read_token: str | None = Header(None)):
+    if not local_or_token(os.environ.get('TELEMETRY_READ_TOKEN'), x_drainwatch_read_token, request.client.host if request.client else None):
+        raise HTTPException(status_code=401, detail='Remote telemetry reads require TELEMETRY_READ_TOKEN')
+
+
+def websocket_reader_allowed(socket: WebSocket) -> bool:
+    return websocket_origin_allowed(socket) and local_or_token(os.environ.get('TELEMETRY_READ_TOKEN'), socket.headers.get('x-drainwatch-read-token'), socket.client.host if socket.client else None)
+
+
 def store() -> TelemetryStore:
     return app.state.telemetry_store
 
@@ -75,14 +84,15 @@ def all_sensors() -> dict:
 
 def system_summary(sensors: dict) -> dict:
     active = [s for s in sensors.values() if not s['stale']]
-    # Keep demo and live counters distinct; legacy frontend totals still include only non-stale records.
+    live = [s for s in active if s['source'] == 'live']
+    # Real-declared counters exclude synthetic/test observations.
     return {
         'total_sensors': len(sensors),
-        'critical_count': sum(s['status'] == 'critical' for s in active),
-        'warning_count': sum(s['status'] == 'warning' for s in active),
-        'normal_count': sum(s['status'] == 'normal' for s in active),
+        'critical_count': sum(s['status'] == 'critical' for s in live),
+        'warning_count': sum(s['status'] == 'warning' for s in live),
+        'normal_count': sum(s['status'] == 'normal' for s in live),
         'stale_count': len(sensors) - len(active),
-        'source_counts': {k: sum(s['source'] == k for s in active) for k in ['live', 'simulated', 'unknown']},
+        'source_counts': {k: sum(s['source'] == k for s in active) for k in ['live', 'simulated', 'test', 'unknown']},
     }
 
 
@@ -95,7 +105,7 @@ async def accept_telemetry(payload: SensorTelemetry, transport: str) -> dict:
         received_at=now,
         status=level_status(payload.water_level_cm),
         ingest_transport=transport,
-        provenance={'live': 'device_declared_not_field_verified', 'simulated': 'simulation', 'unknown': 'unverified_source'}[payload.source],
+        provenance={'live': 'device_declared_not_field_verified', 'simulated': 'simulation', 'test': 'transport_test_not_field_observation', 'unknown': 'unverified_source'}[payload.source],
     )
     # QoS duplicates are ignored when the same sensor/source/timestamp is observed twice.
     inserted = store().save(data)
@@ -150,12 +160,20 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title='DrainWatch Core API', version='3.0.0', lifespan=lifespan,
               description='Drainage telemetry, camera estimates, and experimental risk trends. Not an official flood warning service.')
-app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_credentials=False, allow_methods=['GET', 'POST'], allow_headers=['Content-Type', 'X-DrainWatch-Token'])
+app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_credentials=False, allow_methods=['GET', 'POST'], allow_headers=['Content-Type', 'X-DrainWatch-Token', 'X-DrainWatch-Read-Token'])
+
+
+@app.middleware('http')
+async def no_cache_telemetry(request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith('/api/v1/'):
+        response.headers['Cache-Control'] = 'no-store'
+    return response
 
 
 @app.websocket('/ws/telemetry')
 async def websocket_telemetry_endpoint(websocket: WebSocket):
-    if not websocket_origin_allowed(websocket):
+    if not websocket_reader_allowed(websocket):
         await websocket.close(code=1008)
         return
     try:
@@ -172,7 +190,7 @@ async def websocket_telemetry_endpoint(websocket: WebSocket):
 
 @app.websocket('/ws/video_feed')
 async def websocket_video_feed_endpoint(websocket: WebSocket):
-    if not websocket_origin_allowed(websocket):
+    if not websocket_reader_allowed(websocket):
         await websocket.close(code=1008)
         return
     await ws_manager.connect(websocket, channel='video_feed')
@@ -219,7 +237,7 @@ async def websocket_cv_ingest_endpoint(websocket: WebSocket):
         pass
 
 
-@app.get('/api/v1/health')
+@app.get('/api/v1/health', dependencies=[Depends(require_read)])
 async def health_check():
     sensors = all_sensors()
     sources = {s['source'] for s in sensors.values() if not s['stale']}
@@ -236,13 +254,13 @@ async def health_check():
     }
 
 
-@app.get('/api/v1/sensors')
+@app.get('/api/v1/sensors', dependencies=[Depends(require_read)])
 async def get_sensors():
     return all_sensors()
 
 
-@app.get('/api/v1/sensors/{sensor_id}/history')
-async def get_history(sensor_id: str, limit: int = Query(100, ge=1, le=1000), source: str | None = Query(None, pattern='^(live|simulated|unknown)$')):
+@app.get('/api/v1/sensors/{sensor_id}/history', dependencies=[Depends(require_read)])
+async def get_history(sensor_id: str, limit: int = Query(100, ge=1, le=1000), source: str | None = Query(None, pattern='^(live|simulated|test|unknown)$')):
     latest = store().latest(sensor_id).get(sensor_id)
     if latest is None:
         raise HTTPException(status_code=404, detail='Unknown sensor')
@@ -250,7 +268,7 @@ async def get_history(sensor_id: str, limit: int = Query(100, ge=1, le=1000), so
     return {'sensor_id': sensor_id, 'source': selected_source, 'samples': store().history(sensor_id, selected_source, limit)}
 
 
-@app.get('/api/v1/sensors/{sensor_id}/risk')
+@app.get('/api/v1/sensors/{sensor_id}/risk', dependencies=[Depends(require_read)])
 async def get_risk(sensor_id: str, horizon_minutes: int = Query(30, ge=1, le=60)):
     observation = store().latest(sensor_id).get(sensor_id)
     if observation is None:

@@ -6,25 +6,25 @@ export const BIG_ATTRIBUTION = `&copy; <a href="${BIG_MAPSERVER}" target="_blank
 const LIBRARY = new URL('./vendor/leaflet-1.9.4/leaflet.js', import.meta.url).href;
 let leafletPromise;
 
-/** Only coordinates explicitly supplied by a declared real USB/MQTT node are eligible.
+/** Only coordinates explicitly supplied by a declared real USB/MQTT/backend node are eligible.
  * Latest record missing coordinates means no marker; never geocode a label or fill in an approximate node.
  */
 export function telemetryPoints(rows, now=Date.now()/1000) {
   if (!Array.isArray(rows)) return [];
   const latest = new Map();
   for (const raw of rows.slice(-(STREAM_LIMIT * HISTORY_LIMIT))) {
-    if(!raw || raw.source !== 'live' || raw.declared_source !== 'live' || !['serial','mqtt'].includes(raw.transport) || !Number.isFinite(raw.timestamp) || !Number.isFinite(raw.received_at)) continue;
+    if(!raw || raw.source !== 'live' || raw.declared_source !== 'live' || !['serial','mqtt','backend'].includes(raw.transport) || !Number.isFinite(raw.timestamp) || !Number.isFinite(raw.received_at)) continue;
     try {
       const row=normalizeTelemetry({...raw,source:'live'},{transport:raw.transport,now,retained:raw.retained,topic:raw.transport==='mqtt'?`drainwatch/sensor/${raw.sensor_id}/telemetry`:null});
       if(raw.received_at > now+300 || raw.received_at <= 0)continue;
       const previous=latest.get(row.sensor_id);
-      if(!previous || row.timestamp>previous.timestamp || (row.timestamp===previous.timestamp && raw.received_at>previous.received_at)) latest.set(row.sensor_id,{...row,received_at:raw.received_at,cached:Boolean(raw.cached)});
+      if(!previous || row.timestamp>previous.timestamp || (row.timestamp===previous.timestamp && raw.received_at>previous.received_at)) latest.set(row.sensor_id,{...row,received_at:raw.received_at,cached:Boolean(raw.cached),disconnected:Boolean(raw.disconnected),backend_stale:Boolean(raw.backend_stale)});
     } catch { /* malformed local records cannot supply map points */ }
   }
   return [...latest.values()].filter(row=>row.latitude!==null && row.longitude!==null && Math.abs(row.latitude)<=85.05112878 && row.longitude<180).map(row=>({
     sensor_id:row.sensor_id, latitude:row.latitude, longitude:row.longitude, location:row.location,
     timestamp:row.timestamp, transport:row.transport,
-    stale:row.retained || row.cached || now-row.timestamp>STALE_SECONDS || now-row.received_at>STALE_SECONDS,
+    stale:row.retained || row.cached || row.disconnected || row.backend_stale || now-row.timestamp>STALE_SECONDS || now-row.received_at>STALE_SECONDS,
   })).sort((a,b)=>a.sensor_id.localeCompare(b.sensor_id));
 }
 
@@ -66,7 +66,7 @@ export function mountOfficialMap(root,{leafletLoader=loadLeaflet,storage,visible
       <div class="dw-map-toolbar"><div class="dw-map-actions"><button type="button" data-map="reset">Pusatkan Bojongsoang</button><button type="button" data-map="fit" disabled>Lihat koordinat node</button><button type="button" data-map="retry">Muat ulang peta</button></div><span class="dw-map-view" data-map="view">Pusat tampilan perkiraan Bojongsoang; bukan titik sensor.</span></div>
       <div class="dw-map-stage"><div data-map="canvas" class="dw-map-canvas" aria-label="Peta interaktif Rupabumi Indonesia dari BIG"></div><div data-map="placeholder" class="dw-map-placeholder"><span class="dw-map-placeholder-icon" aria-hidden="true">⌖</span><strong>Menyiapkan peta dasar resmi</strong><p>Tile diambil langsung dari BIG saat halaman peta dibuka.</p></div></div>
       <div class="dw-map-status" data-map="status" data-state="idle" role="status">Peta belum dimuat.</div>
-      <div class="dw-map-details"><div class="dw-map-detail"><span class="dw-map-detail-kicker">LAPISAN</span><strong>Peta dasar RBI (2019)</strong><p>Web Mercator · EPSG:3857 · skala sumber 1:5.000–1:1.000.000. Cakupan demo Bandung, bukan peta bahaya banjir real-time.</p></div><div class="dw-map-detail"><span class="dw-map-detail-kicker">TELEMETRI NODE</span><strong data-map="node-count">0 koordinat perangkat tersedia</strong><p data-map="nodes-note">Tidak ada titik sensor buatan. Hanya koordinat yang dilaporkan perangkat USB/MQTT yang dapat ditampilkan.</p></div></div>
+      <div class="dw-map-details"><div class="dw-map-detail"><span class="dw-map-detail-kicker">LAPISAN</span><strong>Peta dasar RBI (2019)</strong><p>Web Mercator · EPSG:3857 · skala sumber 1:5.000–1:1.000.000. Cakupan Bandung, bukan peta bahaya banjir real-time.</p></div><div class="dw-map-detail"><span class="dw-map-detail-kicker">TELEMETRI NODE</span><strong data-map="node-count">0 koordinat perangkat tersedia</strong><p data-map="nodes-note">Tidak ada titik sensor buatan. Hanya koordinat yang dilaporkan perangkat USB/MQTT/backend yang dapat ditampilkan.</p></div></div>
       <p class="dw-map-credit">Sumber peta: <a href="${BIG_MAPSERVER}" target="_blank" rel="noopener noreferrer">Badan Informasi Geospasial · BASEMAP/Rupabumi_Indonesia/MapServer ↗</a>. Pusat awal merujuk perkiraan lokasi Bojongsoang yang digunakan konfigurasi cuaca DrainWatch. Bukan bukti pemasangan node atau peringatan resmi.</p>
     </div>`;
   const el=name=>root.querySelector(`[data-map="${name}"]`);
@@ -91,7 +91,7 @@ export function mountOfficialMap(root,{leafletLoader=loadLeaflet,storage,visible
     points=reported.filter(point=>inViewBounds(point.latitude,point.longitude));
     const outside=reported.length-points.length;
     el('node-count').textContent=`${points.length} koordinat perangkat tersedia`;
-    el('nodes-note').textContent=(points.length?'Titik biru = koordinat yang dilaporkan perangkat, belum diverifikasi lapangan; abu-abu = arsip/stale.':'Tidak ada titik sensor buatan. Hanya koordinat yang dilaporkan perangkat USB/MQTT yang dapat ditampilkan.')+(outside?` ${outside} node di luar cakupan tampilan Bandung.`:'');
+    el('nodes-note').textContent=(points.length?'Titik biru = koordinat yang dilaporkan perangkat, belum diverifikasi lapangan; abu-abu = arsip/stale.':'Tidak ada titik sensor buatan. Hanya koordinat yang dilaporkan perangkat USB/MQTT/backend yang dapat ditampilkan.')+(outside?` ${outside} node di luar cakupan tampilan Bandung.`:'');
     el('fit').disabled=!(points.length && map);
     if(!markers || !L)return;
     markers.clearLayers();

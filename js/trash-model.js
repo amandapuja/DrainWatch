@@ -7,6 +7,8 @@
  */
 export const TRASH_INPUT_SIZE = 640;
 export const TRASH_MODEL_URL = 'https://huggingface.co/Jeremy341/MIRA-AI/resolve/77320d9f5f0b2bfe42ad8ef9b469052c023fd175/mira_exp017.onnx';
+// Publisher mirrors the exact same bytes in models/detection/ (verified checksum).
+export const TRASH_MODEL_MIRROR = 'https://huggingface.co/Jeremy341/MIRA-AI/resolve/77320d9f5f0b2bfe42ad8ef9b469052c023fd175/models/detection/mira_exp017.onnx';
 export const TRASH_MODEL_SHA256 = 'dfa45816bac10619dc66bedab8ae139a3f0371a6e8871388a273013f7950a6b3';
 export const TRASH_MODEL_BYTES = 10607290;
 export const TRASH_CLASSES = Object.freeze(['glass', 'metal', 'paper', 'plastic', 'trash']);
@@ -93,7 +95,7 @@ export const TRASH_MODEL=Object.freeze({
   id:'trash',label:'MIRA EXP-017 · YOLO11n (5 kelas limbah)',
   description:'Deteksi kandidat limbah: kaca, logam, kertas, plastik, dan sampah. Dilatih pada data limbah umum, bukan model penyumbatan drainase terkalibrasi.',
   inputSize:TRASH_INPUT_SIZE,pad:'center',normalize:'rgb01',threshold:.35,
-  bytes:TRASH_MODEL_BYTES,sha256:TRASH_MODEL_SHA256,urls:Object.freeze([TRASH_MODEL_URL]),
+  bytes:TRASH_MODEL_BYTES,sha256:TRASH_MODEL_SHA256,urls:Object.freeze([TRASH_MODEL_URL,TRASH_MODEL_MIRROR]),
   letterbox:trashLetterboxSize,preprocess:preprocessTrashRGBA,decode:decodeTrashTensor,
   isCandidate:d=>TRASH_CLASSES.includes(d?.label),
   revision:'77320d9f5f0b2bfe42ad8ef9b469052c023fd175',

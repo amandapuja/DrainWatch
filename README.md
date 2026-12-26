@@ -1,6 +1,6 @@
-# DrainWatch 5.0 — Observatorium Drainase
+# DrainWatch 6.0 — Observatorium Drainase
 
-**Ruang kerja riset untuk pemantauan drainase Bojongsoang dan Bandung Raya.** Versi 5 memperhalus UI, menambahkan animasi teknis penampang saluran, peta dasar resmi BIG, dan detektor sampah terlatih, dengan jalur kerja terpisah untuk gambar, YOLO, IoT dan server. Situs tidak mengasumsikan ada sensor terpasang atau menampilkan angka keselamatan yang dibuat-buat.
+**Ruang kerja riset untuk pemantauan drainase Bojongsoang dan Bandung Raya.** Versi 6 menghadirkan landing page, profil lokal opsional, dashboard yang lebih lapang dengan ilustrasi drainase, pusat notifikasi, peta BIG, analisis foto, YOLO, IoT dan server. Situs tidak mengasumsikan ada sensor terpasang atau menampilkan angka keselamatan yang dibuat-buat.
 
 [Website produksi](https://drainwatch-delta.vercel.app/) · [Repositori](https://github.com/amandapuja/DrainWatch)
 
@@ -10,6 +10,7 @@
 
 | Halaman | Kemampuan |
 |---|---|
+| Landing & profil | Buka dashboard langsung sebagai tamu, atau buat profil email/password lokal dengan PBKDF2-SHA256 dan salt acak. Profil ini bukan autentikasi cloud atau kontrol akses backend; tanpa sinkronisasi lintas perangkat. |
 | Ringkasan | Model cuaca Open-Meteo, prakiraan hujan per jam, status foto dan node browser, peta interaktif Rupabumi Indonesia (BIG RBI 2019); tidak mengklaim kondisi banjir real-time |
 | Analisis foto | Unggah foto lokal, hitung persentase piksel kandidat air/area anotasi, overlay, kalibrasi panjang dengan acuan pada bidang yang sama; hasil citra divalidasi pengguna |
 | Deteksi YOLO | Web Worker YOLO11n MIRA EXP-017 untuk lima kelas sampah (plastik, kertas, logam, kaca, trash); YOLOX umum sebagai pilihan terpisah. Kotak dan confidence berasal dari model; indikasi sumbatan berbasis cakupan bbox pada ROI yang dipilih, bukan klasifikasi hidrolik |
@@ -21,7 +22,7 @@
 1. Buka **Analisis foto**, pilih gambar (tidak diunggah ke server). Model segmentasi umum bila tersedia menandai kandidat air; periksa secara visual dan gunakan anotasi/manual ROI jika perlu.
 2. Luas dihitung sebagai piksel mask dibagi piksel yang dianalisis. Ini **bukan** luas banjir sebenarnya dalam m² atau kedalaman sungai. Bayangan, pantulan, air normal dan permukaan basah dapat membingungkan model.
 3. Jika memakai kalibrasi, pilih referensi ukuran diketahui yang tampak pada bidang dan perspektif sama. Hasil hanya perkiraan panjang yang terlihat. Jangan pakai ukuran foto tanpa acuan untuk keselamatan.
-4. Tab **Deteksi YOLO** mengenali kategori objek dari model umum, bukan otomatis sampah, sedimentasi, sumbatan atau risiko banjir. Model kustom untuk kelas drainase memerlukan data latih dan evaluasi terpisah.
+4. Tab **Deteksi YOLO** menggunakan model MIRA khusus sampah; opsi YOLOX umum tersedia sebagai model terpisah. Kotak tidak otomatis membuktikan sumbatan fisik atau risiko banjir. Model untuk kelas spesifik drainase memerlukan data latih dan evaluasi terpisah.
 
 ### IoT langsung di website
 
@@ -38,7 +39,7 @@ npx serve public
 npm test
 ```
 
-Buka URL localhost yang ditampilkan (akses kamera/serial memerlukan HTTPS atau localhost dan izin pengguna). API cuaca pada Vercel memperoleh keluaran model Open-Meteo; data fisik sensor dan kamera membutuhkan perangkat. Build menyalin ONNX Runtime Web 1.20.1 ke origin situs dan mencoba mengunduh bobot YOLOX umum Apache-2.0 terverifikasi SHA256 sebagai cadangan. Bobot MIRA khusus sampah diambil secara langsung dari penerbit, tidak didistribusikan ulang; ekspor model mencantumkan AGPL-3.0. SegFormer adalah model riset/nonkomersial sesuai lisensi. Jika aset tidak tersedia, UI melaporkan kegagalan, bukan hasil fiktif. Lisensi dan dokumentasi model/fitur dapat dilihat di sumber modul dan panduan terkait. Gunakan model riset hanya sesuai lisensi.
+Buka URL localhost yang ditampilkan (landing page /; dashboard /dashboard.html atau /dashboard pada Vercel) (akses kamera/serial memerlukan HTTPS atau localhost dan izin pengguna). API cuaca pada Vercel memperoleh keluaran model Open-Meteo; data fisik sensor dan kamera membutuhkan perangkat. Build menyalin ONNX Runtime Web 1.20.1 ke origin situs dan mencoba mengunduh bobot YOLOX umum Apache-2.0 terverifikasi SHA256 sebagai cadangan. Bobot MIRA khusus sampah diambil secara langsung dari penerbit, tidak didistribusikan ulang; ekspor model mencantumkan AGPL-3.0. SegFormer adalah model riset/nonkomersial sesuai lisensi. Jika aset tidak tersedia, UI melaporkan kegagalan, bukan hasil fiktif. Lisensi dan dokumentasi model/fitur dapat dilihat di sumber modul dan panduan terkait. Gunakan model riset hanya sesuai lisensi.
 
 ## Backend opsional (V3 tetap kompatibel)
 
@@ -61,7 +62,7 @@ Dokumentasi [backend](backend/README.md) dan [CV worker](cv_engine/README.md). J
 
 ## Deployment
 
-Vercel terhubung ke GitHub `main`, Framework Preset **Other**. Static HTML/CSS/JavaScript dibangun ke `public/` dengan `npm run build`; fungsi `api/` tetap serverless. Peta RBI resmi BIG memakai tile layanan publik dengan atribusi yang terlihat. `vercel.json` menetapkan pembatasan kamera/mikrofon/geolokasi/serial. Aset gambar pengguna tidak dikirim ke API cuaca atau endpoint model.
+Vercel terhubung ke GitHub `main`, Framework Preset **Other**. Static HTML/CSS/JavaScript dibangun ke `public/` (landing.html sebagai index, dashboard sebagai dashboard.html) dengan `npm run build`; fungsi `api/` tetap serverless. Peta RBI resmi BIG memakai tile layanan publik dengan atribusi yang terlihat. `vercel.json` menetapkan pembatasan kamera/mikrofon/geolokasi/serial. Aset gambar pengguna tidak dikirim ke API cuaca atau endpoint model. Notifikasi browser bersifat opsional saat dashboard terbuka; bukan layanan peringatan darurat atau background push. Data uji tidak dianggap pengukuran lapangan.
 
 ## Sumber model dan peta
 
@@ -78,3 +79,12 @@ Vercel terhubung ke GitHub `main`, Framework Preset **Other**. Static HTML/CSS/J
 
 ---
 DrainWatch Research Project · Telkom University
+
+## Yang baru di V6
+
+- Landing page dengan akses tamu langsung dan profil lokal opsional; dashboard dapat dibuka di `/dashboard`.
+- Pusat peringatan di browser mengevaluasi data cuaca model terkini dan data perangkat yang segar dari koneksi aktif. Tombol **Uji notifikasi** hanya memeriksa tampilan notifikasi, bukan menciptakan peringatan lapangan.
+- Detektor sampah menyediakan tiga contoh foto berlisensi dan menyimpan bobot model yang telah diverifikasi di cache browser setelah unduhan pertama. Jika unduhan eksternal gagal, pengguna dapat mengimpor berkas ONNX asli dari penerbit; checksum tetap diperiksa. Cache dapat dihapus melalui panel model.
+- Status platform Vercel dan status sambungan perangkat dipantau secara terpisah. Tidak ada data pengukuran dari server yang belum terhubung.
+- **Sensor IoT → Rekaman pengukuran USGS** menyediakan 73 pengamatan *gage height* asli (Whiteoak Bayou, Texas, AS, 2–3 Mei 2024 UTC; datum dalam ft). Putar data arsip bertahap atau muat sekaligus tanpa alat. Sumber: [USGS station 08074500](https://waterdata.usgs.gov/monitoring-location/USGS-08074500/), [data dan metadata](assets/datasets/usgs-whiteoak-gage-20240502.json). Data ini bukan kondisi terkini Bandung dan tidak memicu peringatan lapangan.
+- Untuk jaringan, panel Sensor IoT mendukung pembacaan REST melalui HTTPS dengan token baca terpisah, serta MQTT WSS/USB. Server FastAPI privat harus berjalan dan dikonfigurasi dengan asal web yang diizinkan. Vercel bukan broker atau penyimpanan telemetri persisten.

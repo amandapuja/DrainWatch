@@ -8,6 +8,7 @@ from pathlib import Path
 
 os.environ['MQTT_ENABLED'] = 'false'
 os.environ['DRAINWATCH_DB_PATH'] = ':memory:'
+os.environ['TELEMETRY_READ_TOKEN'] = 'test-reader-not-a-real-secret'
 os.environ['TELEMETRY_INGEST_TOKEN'] = 'test-telemetry-not-a-real-secret'
 os.environ['CV_INGEST_TOKEN'] = 'test-camera-not-a-real-secret'
 os.environ['PUMP_CONTROL_ENABLED'] = 'false'
@@ -20,6 +21,7 @@ from app.risk import risk_from_history
 from app import main
 
 HEADERS = {'X-DrainWatch-Token': os.environ['TELEMETRY_INGEST_TOKEN']}
+READ_HEADERS = {'X-DrainWatch-Read-Token': os.environ['TELEMETRY_READ_TOKEN']}
 
 
 def packet(sensor_id='TEST-01', level=30, source='live', timestamp=None, **fields):
@@ -31,7 +33,7 @@ def packet(sensor_id='TEST-01', level=30, source='live', timestamp=None, **field
 
 class APIContractTest(unittest.TestCase):
     def setUp(self):
-        self.client = TestClient(app)
+        self.client = TestClient(app, headers=READ_HEADERS)
         self.client.__enter__()
 
     def tearDown(self):
@@ -42,6 +44,7 @@ class APIContractTest(unittest.TestCase):
 
     def test_empty_and_auth(self):
         self.assertEqual(self.client.get('/api/v1/sensors').json(), {})
+        denied=self.client.get('/api/v1/sensors',headers={'X-DrainWatch-Read-Token':'bad'}); self.assertEqual(denied.status_code,401); self.assertEqual(denied.headers['Cache-Control'],'no-store')
         health = self.client.get('/api/v1/health').json()
         self.assertEqual(health['data_mode'], 'none')
         self.assertFalse(health['pump_control_enabled'])
@@ -77,6 +80,8 @@ class APIContractTest(unittest.TestCase):
         history = self.client.get('/api/v1/sensors/TEST-01/history').json()['samples']
         self.assertEqual([s['water_level_cm'] for s in history], [10, 20, 25, 30])
         self.assertEqual(len(self.client.get('/api/v1/sensors/TEST-01/history?source=simulated').json()['samples']), 1)
+        self.assertEqual(self.post(packet(sensor_id='NETWORK-TEST',source='test')).json()['observation']['provenance'],'transport_test_not_field_observation')
+        self.assertEqual(self.client.get('/api/v1/health').json()['system_summary']['source_counts']['test'],1)
         risk = self.client.get('/api/v1/sensors/TEST-01/risk?horizon_minutes=10').json()
         self.assertGreater(risk['trend_cm_per_min'], 0)
         self.assertEqual(risk['confidence'], 'limited')

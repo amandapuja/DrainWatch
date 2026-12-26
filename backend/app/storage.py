@@ -68,7 +68,7 @@ class TelemetryStore:
         SELECT sensor_id, payload FROM (
           SELECT sensor_id, payload, row_number() OVER (
             PARTITION BY sensor_id
-            ORDER BY CASE source WHEN 'live' THEN 0 WHEN 'unknown' THEN 1 ELSE 2 END, timestamp DESC
+            ORDER BY CASE source WHEN 'live' THEN 0 WHEN 'unknown' THEN 1 WHEN 'simulated' THEN 2 ELSE 3 END, timestamp DESC
           ) AS rn
           FROM latest_telemetry {filter_clause}
         ) WHERE rn=1

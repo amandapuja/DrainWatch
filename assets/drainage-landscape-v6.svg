@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 340" fill="none" aria-labelledby="title">
+<title id="title">Ilustrasi sistem drainase perkotaan</title>
+<defs><clipPath id="frame"><rect width="520" height="340" rx="3"/></clipPath></defs>
+<g clip-path="url(#frame)">
+<path fill="#e4e8dd" d="M0 0h520v340H0z"/>
+<circle cx="417" cy="82" r="40" fill="#edbe81"/>
+<path d="M0 132L76 60l102 96 111-101 84 91 147-98v292H0z" fill="#c4d4b9"/>
+<path d="M0 162L114 88l118 102 128-88 160 72v166H0z" fill="#a9bca4"/>
+<path d="M0 184Q80 147 180 174T370 178Q460 145 520 156V340H0Z" fill="#78998c"/>
+<path d="M0 240L520 170v170H0z" fill="#90a890"/>
+<path d="M0 258L520 199v31L0 291z" fill="#b8bbaa"/>
+<path d="M0 265L520 205" stroke="#faf2d9" stroke-width="2" stroke-dasharray="18 16"/>
+<g stroke="#526e68" stroke-width="1.2" stroke-linejoin="round"><path fill="#f5f0e3" d="M34 178v-72l54-39 52 28v85z"/><path fill="#97a9a1" d="M88 67v111l52 2V95z"/><path fill="#eed7b6" d="M167 192v-66l42-28 47 29v64z"/><path fill="#ba9572" d="M209 98v94l47-1v-64z"/><path fill="#dfe2cf" d="M348 154V98l41-26 35 25v58z"/><path fill="#9cb19e" d="M389 72v82l35 1V97Z"/></g>
+<g fill="#507777"><path d="M47 118h19v21H47zM47 150h19v21H47zM102 115h15v21h-15zM102 146h15v21h-15zM178 140h13v22h-13zM221 142h13v22h-13zM360 107h13v20h-13zM399 108h12v18h-12z"/></g>
+<path d="M-45 339Q139 228 235 242T520 188L560 270Q338 307 303 315T161 370H0Z" fill="#577c81"/>
+<path d="M-45 325Q139 214 235 228T520 174" stroke="#e3e0cc" stroke-width="8"/>
+<path d="M160 350Q237 308 303 304T560 256" stroke="#e3e0cc" stroke-width="8"/>
+<g stroke="#aad3cf" stroke-width="2" stroke-dasharray="32 24"><path class="flow" d="M0 333Q157 245 239 254T520 209"/><path class="flow" d="M35 355Q170 263 248 271T520 228"/><path class="flow" d="M99 357Q185 287 255 287T520 247"/></g>
+<g stroke="#365d56" stroke-width="3" stroke-linecap="round"><path d="M296 177v49m-135-51v48m305-50v35"/></g>
+<g fill="#507e64"><circle cx="296" cy="170" r="22"/><circle cx="161" cy="170" r="17"/><circle cx="466" cy="165" r="24"/></g>
+<g fill="#f8f5ed" stroke="#365d56" stroke-width="2"><circle cx="310" cy="254" r="5"/><circle cx="450" cy="221" r="5"/></g>
+<path class="pulse" d="M310 254m-13 0a13 13 0 1 0 26 0a13 13 0 1 0-26 0" stroke="#f6dfb3" stroke-width="1.5"/>
+</g>
+<style>@media(prefers-reduced-motion:no-preference){.flow{animation:flow 3.8s linear infinite}@keyframes flow{to{stroke-dashoffset:-56}}.pulse{animation:pulse 2.6s ease-in-out infinite}@keyframes pulse{50%{opacity:.2}}}</style>
+</svg>
