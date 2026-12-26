@@ -35,3 +35,6 @@ runs/
 
 .vercel
 .env*
+
+# Generated deployment (runtime + checked model assets)
+/public/

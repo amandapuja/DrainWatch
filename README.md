@@ -1,6 +1,6 @@
-# DrainWatch 4.0 — Observatorium Drainase
+# DrainWatch 5.0 — Observatorium Drainase
 
-**Ruang kerja riset untuk pemantauan drainase Bojongsoang dan Bandung Raya.** Versi 4 menata ulang UI menjadi observatorium lapangan dengan desain editorial, peta skema orisinal, dan jalur kerja terpisah untuk gambar, YOLO, IoT dan server. Situs tidak mengasumsikan ada sensor terpasang atau menampilkan angka keselamatan yang dibuat-buat.
+**Ruang kerja riset untuk pemantauan drainase Bojongsoang dan Bandung Raya.** Versi 5 memperhalus UI, menambahkan animasi teknis penampang saluran, peta dasar resmi BIG, dan detektor sampah terlatih, dengan jalur kerja terpisah untuk gambar, YOLO, IoT dan server. Situs tidak mengasumsikan ada sensor terpasang atau menampilkan angka keselamatan yang dibuat-buat.
 
 [Website produksi](https://drainwatch-delta.vercel.app/) · [Repositori](https://github.com/amandapuja/DrainWatch)
 
@@ -10,9 +10,9 @@
 
 | Halaman | Kemampuan |
 |---|---|
-| Ringkasan | Model cuaca Open-Meteo, prakiraan hujan per jam, status foto dan node browser, grafik konsep DAS Citarum (bukan peta aktual) |
+| Ringkasan | Model cuaca Open-Meteo, prakiraan hujan per jam, status foto dan node browser, peta interaktif Rupabumi Indonesia (BIG RBI 2019); tidak mengklaim kondisi banjir real-time |
 | Analisis foto | Unggah foto lokal, hitung persentase piksel kandidat air/area anotasi, overlay, kalibrasi panjang dengan acuan pada bidang yang sama; hasil citra divalidasi pengguna |
-| Deteksi YOLO | Web Worker inferensi objek umum dengan model YOLO, kandidat objek dan confidence dari keluaran model, tanpa server Python; perlu unduh aset model saat pertama digunakan |
+| Deteksi YOLO | Web Worker YOLO11n MIRA EXP-017 untuk lima kelas sampah (plastik, kertas, logam, kaca, trash); YOLOX umum sebagai pilihan terpisah. Kotak dan confidence berasal dari model; indikasi sumbatan berbasis cakupan bbox pada ROI yang dipilih, bukan klasifikasi hidrolik |
 | Sensor IoT | Web Serial untuk ESP32 USB, MQTT WSS yang dikonfigurasi operator, riwayat lokal, data usang, impor/ekspor dan simulasi eksplisit. Tidak ada broker publik default atau kontrol pompa fisik |
 | Server terhubung | FastAPI + SQLite + MQTT/HTTP dan worker YOLOv8 Python tetap tersedia jika tim membutuhkan backend persisten/terpercaya |
 
@@ -33,11 +33,12 @@
 
 ```bash
 npm ci
-npm run dev
+npm run build
+npx serve public
 npm test
 ```
 
-Buka URL localhost yang ditampilkan (akses kamera/serial memerlukan HTTPS atau localhost dan izin pengguna). API cuaca pada Vercel memperoleh keluaran model Open-Meteo; data fisik sensor dan kamera membutuhkan perangkat. Model browser memerlukan koneksi internet saat mengunduh aset runtime/bobot; saat gagal, UI menampilkan keadaan tidak tersedia, bukan hasil fiktif. Lisensi dan dokumentasi model/fitur dapat dilihat di sumber modul dan panduan terkait. Gunakan model riset hanya sesuai lisensi.
+Buka URL localhost yang ditampilkan (akses kamera/serial memerlukan HTTPS atau localhost dan izin pengguna). API cuaca pada Vercel memperoleh keluaran model Open-Meteo; data fisik sensor dan kamera membutuhkan perangkat. Build menyalin ONNX Runtime Web 1.20.1 ke origin situs dan mencoba mengunduh bobot YOLOX umum Apache-2.0 terverifikasi SHA256 sebagai cadangan. Bobot MIRA khusus sampah diambil secara langsung dari penerbit, tidak didistribusikan ulang; ekspor model mencantumkan AGPL-3.0. SegFormer adalah model riset/nonkomersial sesuai lisensi. Jika aset tidak tersedia, UI melaporkan kegagalan, bukan hasil fiktif. Lisensi dan dokumentasi model/fitur dapat dilihat di sumber modul dan panduan terkait. Gunakan model riset hanya sesuai lisensi.
 
 ## Backend opsional (V3 tetap kompatibel)
 
@@ -60,7 +61,13 @@ Dokumentasi [backend](backend/README.md) dan [CV worker](cv_engine/README.md). J
 
 ## Deployment
 
-Vercel terhubung ke GitHub `main`, Framework Preset **Other**. Static HTML/CSS/JavaScript dan fungsi `api/weather`, `api/sensors` (demo), `api/health` (liveness) dirilis bersama. `vercel.json` menetapkan pembatasan kamera/mikrofon/geolokasi/serial. Aset gambar pengguna tidak dikirim ke API cuaca atau endpoint model.
+Vercel terhubung ke GitHub `main`, Framework Preset **Other**. Static HTML/CSS/JavaScript dibangun ke `public/` dengan `npm run build`; fungsi `api/` tetap serverless. Peta RBI resmi BIG memakai tile layanan publik dengan atribusi yang terlihat. `vercel.json` menetapkan pembatasan kamera/mikrofon/geolokasi/serial. Aset gambar pengguna tidak dikirim ke API cuaca atau endpoint model.
+
+## Sumber model dan peta
+
+- [BIG: Peta Rupabumi Indonesia](https://geoservices.big.go.id/rbi/rest/services/BASEMAP/Rupabumi_Indonesia/MapServer), RBI 2019, Web Mercator. Peta dasar, bukan peta risiko banjir aktual.
+- [MIRA-AI EXP-017](https://huggingface.co/Jeremy341/MIRA-AI/tree/77320d9f5f0b2bfe42ad8ef9b469052c023fd175), model YOLO11n khusus sampah ditarik langsung dari revisi yang dipin dan diverifikasi checksum; ekspor menyebut AGPL-3.0. Tidak ada klaim nilai mAP untuk drainase setempat.
+- [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) Apache-2.0, model umum sebagai opsi terpisah; [ONNX Runtime Web](https://onnxruntime.ai/docs/) MIT.
 
 ## Uji dan batasan
 

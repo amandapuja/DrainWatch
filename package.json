@@ -1,13 +1,14 @@
 {
   "name": "drainwatch",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "type": "module",
   "description": "Sistem Pemantauan Drainase Cerdas Berbasis Computer Vision, IoT, dan Pemodelan Prediktif - Area Bojongsoang dan Bandung Raya",
   "main": "index.html",
   "scripts": {
     "start": "npx serve .",
     "dev": "npx serve .",
-    "test": "node --test tests/api/*.test.js tests/web/*.test.js"
+    "test": "node --test tests/api/*.test.js tests/web/*.test.js",
+    "build": "node scripts/build.mjs"
   },
   "keywords": [
     "drainwatch",
@@ -25,5 +26,8 @@
   "devDependencies": {
     "jsdom": "26.1.0",
     "serve": "^14.2.4"
+  },
+  "dependencies": {
+    "onnxruntime-web": "1.20.1"
   }
 }

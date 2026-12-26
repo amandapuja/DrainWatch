@@ -1,0 +1,8 @@
+Photo: Plastic Trash Pile.jpg
+Author: Paul The Writer
+Source: https://commons.wikimedia.org/wiki/File:Plastic_Trash_Pile.jpg
+License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
+Original photograph credited to the author and published on Wikimedia Commons.
+This sample is a 960 × 1275 JPEG thumbnail of the original, copied as a local demonstration asset.
+It depicts a pile of real litter on grassy ground; it is not a photo of an actual DrainWatch deployment, nor a validated drainage test dataset.
+Running the model on this photo performs inference at that time; no detections are baked into the image.

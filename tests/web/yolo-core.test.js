@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { INPUT_SIZE, EXPECTED_ROWS, COCO_CLASSES, MODEL_BYTES, MODEL_SHA256, MODEL_URL, ORT_BASE, letterboxSize, rgbaToBgrChw, decodeYolox, suppressOverlaps, verifyModel } from '../../js/yolo-core.js';
+import { INPUT_SIZE, EXPECTED_ROWS, COCO_CLASSES, MODEL_BYTES, MODEL_SHA256, MODEL_URL, ORT_BASE, letterboxSize, rgbaToBgrChw, decodeYolox, suppressOverlaps, verifyModel, detailTiles, mergeTileDetections, normalizeRoi, inspectRoi, isGeneralCandidate } from '../../js/yolo-core.js';
 
 const output = () => new Float32Array(EXPECTED_ROWS * 85);
 function setBox(out, row, {dx=0.5, dy=0.5, logw=0, logh=0, obj=0.9, cls=39, prob=0.8}={}) {
@@ -71,4 +71,23 @@ test('model integrity check rejects wrong content and accepts exact pinned diges
   await assert.rejects(verifyModel(bytes,{subtle:{digest:async()=>new ArrayBuffer(32)}}),/Checksum/);
   const matching = Uint8Array.from(MODEL_SHA256.match(/../g),h=>parseInt(h,16));
   assert.equal(await verifyModel(bytes,{subtle:{digest:async()=>matching.buffer}}),bytes);
+});
+
+
+test('explicit ROI clips candidate boxes and computes union without double counting',()=>{
+  assert.deepEqual(normalizeRoi([100,100],[-1,-1],200,150),[0,0,100,100]);
+  assert.equal(normalizeRoi([2,2],[2,2],100,100),null);
+  const ds=[{candidate:true,box:[0,0,60,50]},{candidate:true,box:[40,0,120,50]},{candidate:false,box:[0,0,100,100]}];
+  assert.equal(inspectRoi(ds,null),null);
+  const result=inspectRoi(ds,[0,0,100,100]);assert.equal(result.candidateCount,2);assert.equal(result.unionArea,5000);assert.equal(result.coveragePercent,50);assert.deepEqual(result.cluster,[0,0,100,50]);
+  assert.deepEqual(inspectRoi([],[0,0,100,100]),{candidateCount:0,unionArea:0,roiArea:10000,coveragePercent:0,cluster:null});
+  assert.equal(isGeneralCandidate({label:'bottle'}),true);assert.equal(isGeneralCandidate({label:'person'}),false);
+});
+
+test('detail mode generates four overlapping crops plus full frame and merges duplicate boxes',()=>{
+  const tiles=detailTiles(1000,800);assert.equal(tiles.length,5);assert.deepEqual(tiles[0],{x:0,y:0,width:1000,height:800});
+  for(const t of tiles){assert.ok(t.x>=0&&t.y>=0&&t.x+t.width<=1000&&t.y+t.height<=800);}
+  assert.equal(detailTiles(1000,800,false).length,1);assert.equal(detailTiles(100,100,true).length,1);
+  const a={box:[0,0,30,30],classId:3,score:.8},b={box:[1,1,30,30],classId:3,score:.7},c={box:[50,50,75,75],classId:3,score:.6};
+  assert.deepEqual(mergeTileDetections([a,b,c]),[a,c]);
 });

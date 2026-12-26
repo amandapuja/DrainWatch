@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
+import {TRASH_MODEL} from '../../js/trash-model.js';
 import { mountYolo } from '../../js/v4-yolo.js';
 
 const delay = () => new Promise(resolve => setTimeout(resolve, 5));
 function mockedCanvasContext() {
-  return new Proxy({ getImageData: () => ({data:new Uint8ClampedArray(416*416*4)}), measureText: () => ({ width: 100 }) }, {
+  return new Proxy({ getImageData: (_x,_y,width,height) => ({data:new Uint8ClampedArray(width*height*4)}), measureText: () => ({ width: 100 }) }, {
     get: (target, key) => target[key] || (() => {}), set: (target,key,value) => (target[key]=value,true)
   });
 }
@@ -30,28 +31,39 @@ test('YOLO panel receives shared local image and renders real-worker contract, c
     assert.ok($('analyze').disabled);
     const file=new w.File(['image'],'drain.png',{type:'image/png'});
     w.document.dispatchEvent(new w.CustomEvent('drainwatch:image',{detail:{file}}));
+    w.document.dispatchEvent(new w.CustomEvent('drainwatch:analyze-waste'));
     await delay();
     assert.match($('filename').textContent,/Dari analisis citra: drain.png/);
-    assert.equal($('analyze').disabled,false);
-    $('analyze').click();
     assert.ok($('analyze').disabled);assert.equal(workerInstance.options.type,'module');
     assert.match(workerInstance.url.href,/yolo-worker\.js$/);
-    assert.equal(workerInstance.request.rgba.byteLength,416*416*4);
-    assert.equal(workerInstance.request.threshold,.3);
+    assert.equal(workerInstance.request.modelId,'trash');
+    assert.equal(workerInstance.request.tiles.length,5);
+    assert.equal(workerInstance.request.tiles[0].rgba.byteLength,640*640*4);
+    assert.equal(workerInstance.request.threshold,TRASH_MODEL.threshold);
+    workerInstance.onmessage({data:{type:'progress',id:workerInstance.request.id,phase:'model-download',message:'Mengunduh model · 45%',percent:45}});
+    assert.equal($('progress').value,45);assert.equal($('progress').hidden,false);
     const id=workerInstance.request.id;
     // Only UI contract is mocked here; model accuracy is tested separately in runtime smoke tests.
-    workerInstance.onmessage({data:{type:'result',id,detections:[{classId:39,label:'bottle',score:.72,box:[10,20,50,80]}],inferenceMs:411}});
+    workerInstance.onmessage({data:{type:'result',id,detections:[{classId:3,label:'plastic',score:.72,box:[10,20,50,80],candidate:true}],inferenceMs:411,passes:5,modelId:'trash'}});
     assert.equal($('count').textContent,'1');assert.equal($('duration').textContent,'411 ms');
-    assert.match($('results').textContent,/bottle.*72%/);assert.equal($('save').disabled,false);
+    assert.match($('results').textContent,/Plastik.*72%/);assert.equal($('candidate-count').textContent,'1');assert.equal($('save').disabled,false);
+    assert.equal($('roi-coverage').textContent,'—');
+    const canvas=$('canvas');canvas.getBoundingClientRect=()=>({left:0,top:0,width:800,height:600});
+    $('roi-draw').click();canvas.dispatchEvent(new w.MouseEvent('pointerdown',{clientX:0,clientY:0}));canvas.dispatchEvent(new w.MouseEvent('pointerup',{clientX:100,clientY:100}));
+    assert.equal($('roi-coverage').textContent,'24.0%');assert.match($('roi-result').textContent,/perlu diperiksa/);
     $('threshold').value='50'; $('threshold').dispatchEvent(new w.Event('input'));
     assert.equal($('count').textContent,'—');assert.equal($('save').disabled,true);
     $('analyze').click();assert.equal(workerInstance.request.threshold,.5);
     workerInstance.onmessage({data:{type:'error',id:workerInstance.request.id,message:'Fetch gagal'}});
-    assert.equal($('count').textContent,'—');assert.match($('status').textContent,/tidak tersedia/);
-    assert.match($('results').textContent,/tidak ada hasil deteksi/);assert.equal($('save').disabled,true);
+    assert.equal($('count').textContent,'—');assert.match($('status').textContent,/belum berhasil/);
+    assert.match($('results').textContent,/belum ada hasil deteksi/);assert.equal($('save').disabled,true);
+    $('model-select').value='general'; $('model-select').dispatchEvent(new w.Event('change'));
+    $('analyze').click(); assert.equal(workerInstance.request.modelId,'general');assert.equal(workerInstance.request.tiles.length,1);assert.equal(workerInstance.request.tiles[0].rgba.byteLength,416*416*4);
+    workerInstance.onmessage({data:{type:'result',id:workerInstance.request.id,detections:[],inferenceMs:125,passes:1}});
+    assert.equal($('count').textContent,'0');assert.match($('status').textContent,/Inferensi berhasil: 0 objek/);
     w.document.dispatchEvent(new w.CustomEvent('drainwatch:image-reset'));
     assert.equal($('analyze').disabled,true); assert.equal($('canvas').hidden,true);
     assert.match($('status').textContent,/dihapus/);
     w.dispatchEvent(new w.Event('pagehide'));assert.ok(workerInstance.terminated);
-  } finally { w.close(); Object.assign(globalThis,saved); URL.createObjectURL=oldCreate; URL.revokeObjectURL=oldRevoke; }
+  } finally { w.dispatchEvent(new w.Event('pagehide')); w.close(); Object.assign(globalThis,saved); URL.createObjectURL=oldCreate; URL.revokeObjectURL=oldRevoke; }
 });
