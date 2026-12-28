@@ -1,10 +1,10 @@
 import {
-  fitDimensions, fullROI, normalizeROI, addPolygon, combineSemanticMasks, measureMask,
+  fitDimensions, fullROI, normalizeROI, addPolygon, measureMask,
   relativeWaterline, analysisCSV, SEGFORMER_MODEL, SEGFORMER_REVISION, SEGFORMER_MODEL_URL,
   SEGFORMER_LICENSE_URL,
 } from './flood-core.js';
 
-const LIBRARY_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
+import { loadSegmenter, modelURL } from './flood-onnx.js';
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(['image/jpeg','image/png','image/webp','image/bmp']);
 const MODE_LABELS = {
@@ -13,24 +13,6 @@ const MODE_LABELS = {
   roi: 'Klik dua sudut berlawanan untuk menentukan area analisis (ROI).',
   calibration: 'Klik titik nol referensi, titik atas (tinggi diketahui), kemudian titik garis air di dekat garis yang sama.',
 };
-
-let segmenterPromise = null;
-async function getSegmenter(progress) {
-  if (!segmenterPromise) {
-    segmenterPromise = (async () => {
-      const { pipeline, RawImage, env } = await import(LIBRARY_URL);
-      env.allowLocalModels = false;
-      env.useBrowserCache = true;
-      // Single-thread WASM is compatible with non-cross-origin-isolated hosting.
-      if (env.backends?.onnx?.wasm) env.backends.onnx.wasm.numThreads = 1;
-      const segmenter = await pipeline('image-segmentation', SEGFORMER_MODEL, {
-        revision: SEGFORMER_REVISION, dtype: 'q8', device: 'wasm', progress_callback: progress,
-      });
-      return { segmenter, RawImage };
-    })().catch(error => { segmenterPromise = null; throw error; });
-  }
-  return segmenterPromise;
-}
 
 function downloadBlob(blob, name) {
   const url = URL.createObjectURL(blob);
@@ -94,6 +76,13 @@ export function mountFloodLab(container) {
             <p class="dwf-note"><a href="${SEGFORMER_MODEL_URL}" target="_blank" rel="noopener noreferrer">Model &amp; revisi</a> · <a href="${SEGFORMER_LICENSE_URL}" target="_blank" rel="noopener noreferrer">Lisensi NVIDIA</a></p>
             <button type="button" id="dwf-ai" class="dwf-primary">Jalankan segmentasi AI</button>
             <p id="dwf-model-status" class="dwf-note" role="status" aria-live="polite">Model belum dimuat. Anotasi manual selalu tersedia.</p>
+            <details id="dwf-import" class="dwf-note">
+              <summary>Unduhan gagal? Impor model secara manual</summary>
+              <a href="${modelURL}" target="_blank" rel="noopener noreferrer">Unduh model_quantized.onnx (4,42 MB)</a>
+              <label>Pilih berkas .onnx lalu jalankan segmentasi lagi.
+                <input type="file" id="dwf-weights" accept=".onnx">
+              </label>
+            </details>
           </section>
           <section class="dwf-panel" aria-labelledby="dwf-pixel-title">
             <div class="dwf-label-row"><h3 id="dwf-pixel-title">Luas kandidat terlihat</h3><label for="dwf-method" class="dwf-sr">Metode hasil</label><select id="dwf-method"><option value="manual">Anotasi manual</option><option value="semantic" disabled>AI SegFormer</option></select></div>
@@ -201,7 +190,7 @@ export function mountFloodLab(container) {
     } refresh();
   }
   function resetPhoto() {
-    state.generation++; state.file=null;state.width=0;state.height=0;state.roi=null;state.manual=null;state.semantic=null;state.labels=[];state.vertices=[];state.roiPoints=[];state.calibration=[];state.waterline=null;state.cursor=null;state.inferenceMs=null;state.mode='add';setMethod('manual');
+    state.generation++; state.busy=false; state.file=null;state.width=0;state.height=0;state.roi=null;state.manual=null;state.semantic=null;state.labels=[];state.vertices=[];state.roiPoints=[];state.calibration=[];state.waterline=null;state.cursor=null;state.inferenceMs=null;state.mode='add';setMethod('manual');
     canvas.hidden=true; $('dwf-placeholder').hidden=false; canvas.width=1;canvas.height=1;base.width=1;base.height=1;overlay.width=1;overlay.height=1;
     fileInput.value=''; $('dwf-photo-info').textContent='Belum ada foto. Unggah foto genangan dari sudut yang jelas.';
     $('dwf-mode-info').textContent='Pilih alat analisis setelah memuat foto.';$('dwf-known').value='';$('dwf-plane').checked=false;$('dwf-calibration-info').textContent='Belum dikalibrasi.';setModelStatus('Belum ada hasil AI untuk foto ini. Anotasi manual tersedia.');setStatus('Siap menerima foto.');refresh();
@@ -229,24 +218,32 @@ export function mountFloodLab(container) {
     const generation=state.generation;state.busy=true;state.semantic=null;state.labels=[];state.inferenceMs=null;setMethod('manual');refresh();
     setModelStatus('Memuat runtime dan model q8 dari sumber publik…');
     try {
-      const {segmenter, RawImage}=await getSegmenter(progress=>{
-        if (state.generation!==generation) return;
-        if(progress?.status==='progress' && Number.isFinite(progress.progress))setModelStatus(`Mengunduh model/runtime: ${num(progress.progress,0)}%`);
-      });
-      if(state.generation!==generation)return;
-      if(!$('dwf-research').checked)throw new Error('Konfirmasi penggunaan riset dibatalkan.');
-      setModelStatus('Model siap. Menjalankan segmentasi per piksel di perangkat…');
-      await new Promise(resolve=>setTimeout(resolve,0)); if(state.generation!==generation)return;
-      const raw = await RawImage.read(base); if(state.generation!==generation)return;
-      const start=performance.now();const output=await segmenter(raw,{target_sizes:[[128,128]]});const elapsed=performance.now()-start;
+      const segment = await loadSegmenter($('dwf-weights').files?.[0]);
       if(state.generation!==generation || !$('dwf-research').checked) return;
-      const combined=combineSemanticMasks(output,state.width,state.height);
+      $('dwf-import').hidden = true;
+      setModelStatus('Model siap. Menjalankan segmentasi per piksel di perangkat…');
+      await new Promise(resolve=>setTimeout(resolve,0));
+      if(state.generation!==generation || !$('dwf-research').checked) return;
+      const start = performance.now();
+      const combined = await segment(base);
+      const elapsed = performance.now() - start;
+      if(state.generation!==generation || !$('dwf-research').checked) return;
       state.semantic=combined.mask;state.labels=combined.labels;state.inferenceMs=elapsed;setMethod('semantic');state.vertices=[];state.mode='roi';state.roiPoints=[];$('dwf-mode-info').textContent=MODE_LABELS.roi;
       setModelStatus(`Segmentasi selesai; ${combined.returnedSegmentCount} kelas dikembalikan model. ${combined.labels.length ? `Kandidat air: ${combined.labels.join(', ')}.` : 'Model tidak menemukan kelas kandidat air; ini bukan bukti foto bebas genangan.'}`);
       setStatus('Hasil AI tersedia. Periksa overlay; kelas air bukan diagnosis banjir.');
     } catch(error){
-      if(state.generation===generation){setModelStatus(`AI tidak tersedia: ${navigator.onLine===false?'perangkat sedang offline.':'model, jaringan atau runtime tidak dapat memproses foto.'} Gunakan anotasi manual; tidak ada hasil AI yang dibuat-buat.`);setStatus('Segmentasi AI gagal. Anotasi manual tetap dapat digunakan.',true);console.warn('DrainWatch segmentation unavailable',error);}
-    } finally{state.busy=false;refresh();}
+      if(state.generation===generation && $('dwf-research').checked){
+        const importing = !$('dwf-import').hidden;
+        if (importing) $('dwf-import').open = true;
+        setModelStatus(importing
+          ? 'Model belum siap. ' + (error.message || 'Periksa koneksi dan dukungan WebAssembly.')
+          : 'Pemrosesan foto gagal. Coba muat ulang halaman atau gunakan anotasi manual.');
+        setStatus('Segmentasi AI gagal. Anotasi manual tetap dapat digunakan.',true);
+        console.warn('DrainWatch segmentation unavailable',error);
+      }
+    } finally {
+      if (state.generation===generation) { state.busy=false; refresh(); }
+    }
   }
 
   fileInput.addEventListener('change',()=>{const file=fileInput.files?.[0];if(file)void loadFile(file);});
@@ -262,7 +259,7 @@ export function mountFloodLab(container) {
   $('dwf-clear-manual').addEventListener('click',()=>{state.manual=null;state.vertices=[];setStatus('Anotasi manual dihapus.');refresh();});
   $('dwf-reset-roi').addEventListener('click',()=>{if(state.file)state.roi=fullROI(state.width,state.height);state.roiPoints=[];setStatus('ROI seluruh foto.');refresh();});
   $('dwf-method').addEventListener('change',()=>{setMethod($('dwf-method').value);state.vertices=[];refresh();});
-  $('dwf-research').addEventListener('change',()=>{if(state.busy&&!$('dwf-research').checked)setModelStatus('Konfirmasi riset dibatalkan. Hasil AI tidak akan ditampilkan.');updateControls();});$('dwf-ai').addEventListener('click',()=>void runAI());
+  $('dwf-research').addEventListener('change',()=>{if(state.busy&&!$('dwf-research').checked){state.generation++;state.busy=false;setModelStatus('Konfirmasi riset dibatalkan. Hasil AI tidak akan ditampilkan.');}updateControls();});$('dwf-ai').addEventListener('click',()=>void runAI());
   $('dwf-reset-cal').addEventListener('click',()=>{state.calibration=[];state.waterline=null;$('dwf-calibration-info').textContent='Titik kalibrasi dihapus.';refresh();});
   for(const id of ['dwf-known','dwf-plane']) $(id).addEventListener('input',()=>{state.waterline=null;$('dwf-calibration-info').textContent='Hitung kembali setelah pengaturan diubah.';refresh();});
   $('dwf-measure').addEventListener('click',()=>{try{state.waterline=relativeWaterline({zero:state.calibration[0],reference:state.calibration[1],waterline:state.calibration[2],knownCm:$('dwf-known').valueAsNumber,samePlane:$('dwf-plane').checked});$('dwf-calibration-info').textContent=`Interpolasi ${num(state.waterline.measuredPixels,1)} / ${num(state.waterline.referencePixels,1)} px pada referensi ${num(state.waterline.knownCm,1)} cm. Hanya tinggi relatif terhadap datum.`;}catch(error){state.waterline=null;$('dwf-calibration-info').textContent=error.message;}refresh();});
